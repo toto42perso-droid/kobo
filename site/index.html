@@ -18,8 +18,8 @@
     <!-- Barre supérieure (Top Bar) -->
     <header class="topbar">
       <div class="topbar-left">
-        <span class="os-brand">KoboInk OS</span>
-        <span class="os-active-title" id="os-active-app-title">Lecteur E-Book</span>
+        <span class="os-brand" id="os-brand-home" style="cursor:pointer;" title="Retour à la grille de toutes les applications">KoboInk OS</span>
+        <span class="os-active-title" id="os-active-app-title">Accueil</span>
       </div>
       <div class="topbar-right">
         <span class="topbar-stat" id="os-storage-stat">MEM 0 Ko</span>
@@ -28,14 +28,23 @@
       </div>
     </header>
 
-    <!-- Fenêtre d'application plein écran -->
+    <!-- Fenêtre d'application plein écran (17 vues modulaires) -->
     <main class="app-viewport" id="os-viewport">
-      <section class="app-view active" id="app-reader"></section>
-      <section class="app-view" id="app-ai"></section>
-      <section class="app-view" id="app-chess"></section>
-      <section class="app-view" id="app-notes"></section>
-      <section class="app-view" id="app-calc"></section>
+      <section class="app-view active" id="app-home"></section>
+      <section class="app-view" id="app-browser"></section>
+      <section class="app-view" id="app-reader"></section>
+      <section class="app-view" id="app-wiki"></section>
+      <section class="app-view" id="app-weather"></section>
       <section class="app-view" id="app-rss"></section>
+      <section class="app-view" id="app-ai"></section>
+      <section class="app-view" id="app-notes"></section>
+      <section class="app-view" id="app-todo"></section>
+      <section class="app-view" id="app-calc"></section>
+      <section class="app-view" id="app-pomodoro"></section>
+      <section class="app-view" id="app-sketch"></section>
+      <section class="app-view" id="app-chess"></section>
+      <section class="app-view" id="app-sudoku"></section>
+      <section class="app-view" id="app-mines"></section>
       <section class="app-view" id="app-terminal"></section>
       <section class="app-view" id="app-sensors"></section>
       <section class="app-view" id="app-settings"></section>
@@ -48,12 +57,21 @@
 
   <!-- Chargement séquentiel sans bundler (100 % ES5 strict) -->
   <script src="../js/core.js"></script>
+  <script src="../js/apps/home.js"></script>
+  <script src="../js/apps/browser.js"></script>
   <script src="../js/apps/reader.js"></script>
-  <script src="../js/apps/ai.js"></script>
-  <script src="../js/apps/chess.js"></script>
-  <script src="../js/apps/notes.js"></script>
-  <script src="../js/apps/calc.js"></script>
+  <script src="../js/apps/wiki.js"></script>
+  <script src="../js/apps/weather.js"></script>
   <script src="../js/apps/rss.js"></script>
+  <script src="../js/apps/ai.js"></script>
+  <script src="../js/apps/notes.js"></script>
+  <script src="../js/apps/todo.js"></script>
+  <script src="../js/apps/calc.js"></script>
+  <script src="../js/apps/pomodoro.js"></script>
+  <script src="../js/apps/sketch.js"></script>
+  <script src="../js/apps/chess.js"></script>
+  <script src="../js/apps/sudoku.js"></script>
+  <script src="../js/apps/mines.js"></script>
   <script src="../js/apps/terminal.js"></script>
   <script src="../js/apps/sensors.js"></script>
   <script src="../js/apps/settings.js"></script>

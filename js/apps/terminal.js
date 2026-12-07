@@ -249,6 +249,7 @@
     title: 'Terminal & WebSocket',
     shortTitle: 'Term',
     icon: '⌘',
+    inDock: false,
     init: initWs
   });
 })(window, document);
