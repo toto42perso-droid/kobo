@@ -1,0 +1,33 @@
+name: ES5 Strict Compatibility Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  es5-check:
+    name: Verify pure ES5 syntax (AppleWebKit/538.1 Kobo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run es-check in strict ES5 mode
+        run: npx --yes es-check es5 "js/**/*.js"
+
+      - name: Verify absence of forbidden ES6+ and modern CSS constructs
+        run: |
+          if grep -rnE '=>|\bfetch\s*\(|\bPromise\b|\basync\b|\bawait\b|`' js/; then
+            echo "Forbidden ES6+ token or API detected in js/"
+            exit 1
+          fi
+          if grep -rnE 'display\s*:\s*grid|var\(--|backdrop-filter|position\s*:\s*sticky|\bgap\s*:' css/; then
+            echo "Forbidden modern CSS construct detected in css/"
+            exit 1
+          fi
+          echo "All JS and CSS files comply strictly with Kobo AppleWebKit/538.1 constraints."
