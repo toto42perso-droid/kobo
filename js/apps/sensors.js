@@ -169,6 +169,7 @@
     title: 'Capteurs & Système',
     shortTitle: 'Système',
     icon: '◈',
+    inDock: false,
     init: initSensors,
     onShow: refreshSystemMetrics
   });

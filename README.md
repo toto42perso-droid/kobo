@@ -1,27 +1,25 @@
 # KoboInk OS — WebOS E-Ink ultra-léger (ES5 strict)
 
+🌐 **Ouvrir sur votre liseuse Kobo :** **https://toto42perso-droid.github.io/kobo/** *(ou https://toto42perso-droid.github.io/kobo/site/)*
+
 **KoboInk OS** est un WebOS minimaliste, réactif et autonome conçu spécifiquement pour le navigateur intégré des liseuses **Kobo eReader** (`AppleWebKit/538.1` sur Linux `armv7l`, écran E-Ink **1080 × 1440 px**, DPR 1).
 
-## Accès direct depuis la liseuse Kobo
+## 17 Applications & Outils E-Ink intégrés
 
-Une fois la Pull Request fusionnée sur `main` et GitHub Pages activé :
-- **URL principale :** `https://toto42perso-droid.github.io/kobo/`
-- **URL `/site/` :** `https://toto42perso-droid.github.io/kobo/site/`
-
-## Caractéristiques techniques
-
-- **100 % JavaScript ES5 strict** (`var`, `function`, `XMLHttpRequest`, `WebSocket`, `localStorage`) vérifié automatiquement par CI (`npx es-check es5 js/**/*.js`).
-- **CSS3 WebKit 538.1 optimisé E-Ink** : zéro animation, zéro transition, zéro ombre portée, zéro dégradé, palette monochrome contrastée (`#000000`, `#FFFFFF`, `#333333`, `#CCCCCC`, `#EEEEEE`), zones tactiles larges (`≥ 60 × 60 px`).
-- **Anti-ghosting intégré** : bouton **« Rafraîchir l'écran »** dans la barre supérieure (cycle d'inversion noir/blanc de 150 ms).
-
-## Applications intégrées
-
-1. **Lecteur d'E-books (`js/apps/reader.js`)** : Import `.txt`, `.md`, `.html` ou collage direct, pagination automatique plein écran sans barre de défilement, navigation par tapotement gauche/droite, marque-page automatique, réglage taille de police et marges.
-2. **Assistant IA (`js/apps/ai.js`)** : Client REST compatible OpenAI / Ollama via `XMLHttpRequest`.
-3. **Jeu d'Échecs E-Ink (`js/apps/chess.js`)** : Échiquier `8×8` portrait Unicode, sélection double-tap, règles complètes (roque, prise en passant, promotion, échec et mat, pat), IA Minimax Alpha-Beta (niveaux 2 et 3) et mode 2 joueurs.
-4. **Bloc-notes rapide (`js/apps/notes.js`)** : Notes multiples sauvegardées instantanément dans `localStorage`.
-5. **Calculatrice & Convertisseur (`js/apps/calc.js`)** : Pavé tactile large, évaluateur arithmétique Shunting-Yard sans `eval()`, historique et convertisseur d'unités.
+1. **Accueil / Lanceur (`js/apps/home.js`)** : Grille tactile grand format donnant accès à toutes les applications du système.
+2. **Navigateur Web Texte E-Ink (`js/apps/browser.js`)** : Navigation Web sans `<iframe>`, conversion des pages en texte pur Noir & Blanc, suppression des pubs/images/scripts, résolution des liens cliquables, recherche DuckDuckGo Lite et favoris.
+3. **Lecteur d'E-books (`js/apps/reader.js`)** : Import `.txt`, `.md`, `.html` ou collage direct, pagination automatique plein écran sans barre de défilement, tapotement gauche/droite, marque-page auto.
+4. **Wikipédia E-Ink (`js/apps/wiki.js`)** : Encyclopédie Wikipédia francophone complète sans pub, article aléatoire et sauvegarde hors-ligne.
+5. **Station Météo (`js/apps/weather.js`)** : Météo actuelle et prévisions 5 jours par ville (API Open-Meteo sans clé).
 6. **Lecteur RSS / Atom (`js/apps/rss.js`)** : Lecture d'actualités sans images lourdes via `XMLHttpRequest` et proxy CORS configurable.
-7. **Terminal & Chat WebSocket (`js/apps/terminal.js`)** : Client `WebSocket` natif + interpréteur de commandes locales (`/help`, `/status`, `/ls`, `/open`, `/refresh`).
-8. **Moniteur Capteurs & Système (`js/apps/sensors.js`)** : `Geolocation`, `DeviceOrientation`, `DeviceMotion`, `Gamepad` et jauge `localStorage`.
-9. **Paramètres (`js/apps/settings.js`)** : Taille de police globale (`S`, `M`, `L`, `XL`), Mode Nuit E-Ink et réinitialisation complète.
+7. **Assistant IA (`js/apps/ai.js`)** : Client REST compatible OpenAI / Ollama via `XMLHttpRequest`.
+8. **Bloc-notes rapide (`js/apps/notes.js`)** : Notes multiples sauvegardées instantanément dans `localStorage`.
+9. **Liste de Tâches To-Do (`js/apps/todo.js`)** : Gestionnaire de tâches à grandes cases à cocher E-Ink.
+10. **Calculatrice & Convertisseur (`js/apps/calc.js`)** : Pavé tactile large, évaluateur arithmétique Shunting-Yard sans `eval()`, historique et convertisseur d'unités.
+11. **Horloge & Pomodoro (`js/apps/pomodoro.js`)** : Minuteur de concentration 25/50 min et horloge de bureau grand format.
+12. **Carnet de Croquis (`js/apps/sketch.js`)** : Dessin tactile Noir & Blanc sur Canvas 2D sauvegardé dans `localStorage`.
+13. **Jeu d'Échecs E-Ink (`js/apps/chess.js`)** : Échiquier `8×8` portrait Unicode, sélection double-tap, règles complètes, IA Minimax Alpha-Beta (niveaux 2 et 3) + mode 2 joueurs.
+14. **Sudoku 9×9 (`js/apps/sudoku.js`)** : Générateur de grilles (Facile, Moyen, Difficile), détection des conflits et indices.
+15. **Démineur E-Ink (`js/apps/mines.js`)** : Grille `9×9` adaptée au tactile avec sélecteur Creuser / Drapeau.
+16. **Terminal & Chat WebSocket (`js/apps/terminal.js`)** : Client `WebSocket` natif + interpréteur de commandes locales (`/help`, `/status`, `/ls`, `/open`, `/refresh`).
+17. **Moniteur Capteurs & Paramètres (`js/apps/sensors.js` & `js/apps/settings.js`)** : `Geolocation`, `DeviceOrientation`, `DeviceMotion`, jauge `localStorage`, taille de police globale (`S`, `M`, `L`, `XL`), Mode Nuit E-Ink et réinitialisation.

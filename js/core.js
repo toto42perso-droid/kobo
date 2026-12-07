@@ -13,13 +13,13 @@
   var clockTimer = null;
 
   var defaultState = {
-    activeApp: 'reader',
+    activeApp: 'home',
     fontSize: 'm',
     nightMode: false
   };
 
   var osState = {
-    activeApp: 'reader',
+    activeApp: 'home',
     fontSize: 'm',
     nightMode: false
   };
@@ -221,7 +221,9 @@
       id: appDef.id,
       title: appDef.title || appDef.id,
       shortTitle: appDef.shortTitle || appDef.title || appDef.id,
+      desc: appDef.desc || '',
       icon: appDef.icon || '■',
+      inDock: (typeof appDef.inDock === 'boolean') ? appDef.inDock : true,
       noScroll: !!appDef.noScroll,
       initialized: false,
       init: appDef.init || function () {},
@@ -232,6 +234,26 @@
     appOrder.push(appDef.id);
   }
 
+  function getRegisteredApps() {
+    var list = [];
+    var i;
+    var a;
+    for (i = 0; i < appOrder.length; i++) {
+      a = appsRegistry[appOrder[i]];
+      if (a) {
+        list.push({
+          id: a.id,
+          title: a.title,
+          shortTitle: a.shortTitle,
+          desc: a.desc,
+          icon: a.icon,
+          inDock: a.inDock
+        });
+      }
+    }
+    return list;
+  }
+
   function buildDock() {
     var dock = document.getElementById('os-dock');
     if (!dock) {
@@ -240,6 +262,9 @@
     dock.innerHTML = '';
     var i;
     for (i = 0; i < appOrder.length; i++) {
+      if (!appsRegistry[appOrder[i]].inDock) {
+        continue;
+      }
       (function (appId) {
         var app = appsRegistry[appId];
         var btn = document.createElement('button');
@@ -373,17 +398,25 @@
       });
     }
 
+    var brandBtn = document.getElementById('os-brand-home');
+    if (brandBtn) {
+      bindTap(brandBtn, function () {
+        openApp('home');
+      });
+    }
+
     window.addEventListener('resize', function () {
       if (currentAppId && appsRegistry[currentAppId] && appsRegistry[currentAppId].onResize) {
         appsRegistry[currentAppId].onResize();
       }
     }, false);
 
-    openApp(osState.activeApp || 'reader');
+    openApp(osState.activeApp || 'home');
   }
 
   window.KoboOS = {
     registerApp: registerApp,
+    getRegisteredApps: getRegisteredApps,
     openApp: openApp,
     bindTap: bindTap,
     escapeHtml: escapeHtml,

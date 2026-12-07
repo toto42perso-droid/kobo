@@ -976,8 +976,255 @@ body.night-mode .storage-bar-inner {
   background-color: #FFFFFF;
 }
 
+/* ==========================================================================
+   9. GRILLE ACCUEIL LAUNCHER & NOUVELLES APPLICATIONS E-INK
+   ========================================================================== */
+.launcher-grid {
+  width: 100%;
+  text-align: left;
+}
+
+.launcher-tile {
+  display: inline-block;
+  vertical-align: top;
+  width: 31.3%;
+  min-height: 156px;
+  margin: 0 1% 14px 1%;
+  padding: 16px 10px;
+  border: 3px solid #000000;
+  background-color: #FFFFFF;
+  color: #000000;
+  text-align: center;
+  cursor: pointer;
+}
+
+.launcher-tile:active {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+body.night-mode .launcher-tile {
+  background-color: #000000;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+body.night-mode .launcher-tile:active {
+  background-color: #FFFFFF;
+  color: #000000;
+}
+
+.launcher-tile-icon {
+  font-size: 46px;
+  line-height: 1.15;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.launcher-tile-title {
+  font-size: 21px;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.launcher-tile-desc {
+  font-size: 15px;
+  color: #333333;
+  display: block;
+}
+
+body.night-mode .launcher-tile-desc {
+  color: #CCCCCC;
+}
+
+/* Navigateur Web Texte E-Ink */
+.browser-bar {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.browser-url-input {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  margin-right: 6px;
+}
+
+.browser-viewport {
+  border: 3px solid #000000;
+  padding: 18px;
+  min-height: 760px;
+  background-color: #FFFFFF;
+  font-size: 22px;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+
+body.night-mode .browser-viewport {
+  background-color: #000000;
+  border-color: #FFFFFF;
+}
+
+.browser-link-btn {
+  display: inline-block;
+  border: 1px solid #000000;
+  background-color: #EEEEEE;
+  color: #000000;
+  padding: 4px 8px;
+  margin: 2px;
+  font-size: 18px;
+  font-weight: bold;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+body.night-mode .browser-link-btn {
+  background-color: #333333;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+/* Sudoku & Démineur E-Ink */
+.sudoku-board {
+  width: 792px;
+  max-width: 100%;
+  margin: 0 auto 12px auto;
+  border: 4px solid #000000;
+}
+
+.sudoku-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  width: 100%;
+}
+
+.sudoku-cell {
+  width: 11.111%;
+  height: 82px;
+  line-height: 80px;
+  border: 1px solid #000000;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 36px;
+  font-weight: bold;
+  text-align: center;
+  cursor: pointer;
+  background-color: #FFFFFF;
+  color: #000000;
+}
+
+.sudoku-fixed {
+  background-color: #EEEEEE;
+}
+
+.sudoku-selected {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+.sudoku-conflict {
+  text-decoration: underline;
+  background-color: #CCCCCC;
+}
+
+body.night-mode .sudoku-cell {
+  background-color: #000000;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+body.night-mode .sudoku-fixed {
+  background-color: #333333;
+}
+
+body.night-mode .sudoku-selected {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+}
+
+.mines-board {
+  width: 792px;
+  max-width: 100%;
+  margin: 0 auto 12px auto;
+  border: 4px solid #000000;
+}
+
+.mines-row {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  width: 100%;
+}
+
+.mines-cell {
+  width: 11.111%;
+  height: 82px;
+  line-height: 80px;
+  border: 2px solid #000000;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 32px;
+  font-weight: bold;
+  text-align: center;
+  cursor: pointer;
+  background-color: #CCCCCC;
+  color: #000000;
+}
+
+.mines-open {
+  background-color: #FFFFFF;
+}
+
+body.night-mode .mines-cell {
+  background-color: #333333;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+body.night-mode .mines-open {
+  background-color: #000000;
+}
+
+/* Dessin / Croquis E-Ink Canvas */
+.sketch-canvas-wrap {
+  border: 3px solid #000000;
+  background-color: #FFFFFF;
+  text-align: center;
+  overflow: hidden;
+}
+
+#sketch-canvas {
+  display: block;
+  margin: 0 auto;
+  background-color: #FFFFFF;
+  touch-action: none;
+}
+
+/* Horloge Pomodoro Géante */
+.pomo-giant-clock {
+  font-family: "Courier New", Courier, monospace;
+  font-size: 96px;
+  font-weight: bold;
+  text-align: center;
+  padding: 24px 10px;
+  border: 4px solid #000000;
+  margin-bottom: 14px;
+}
+
 /* Adaptation écrans plus étroits tout en restant optimisé 1080x1440 */
 @media screen and (max-width: 900px) {
+  .launcher-tile {
+    width: 48%;
+  }
+  .sudoku-cell,
+  .mines-cell {
+    height: 60px;
+    line-height: 58px;
+    font-size: 26px;
+  }
   .chess-cell {
     height: 76px;
     line-height: 72px;
