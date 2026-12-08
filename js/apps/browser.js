@@ -455,7 +455,7 @@
     id: 'browser',
     title: 'Navigateur Web E-Ink',
     shortTitle: 'Web',
-    icon: '🌐',
+    icon: '@',
     inDock: true,
     init: initBrowser
   });

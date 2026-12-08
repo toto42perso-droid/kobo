@@ -50,35 +50,29 @@
       (function (taskIndex) {
         var item = state.tasks[taskIndex];
         var row = document.createElement('div');
-        row.className = 'panel';
+        row.className = 'panel clearfix';
         row.style.marginBottom = '8px';
         row.style.padding = '10px 14px';
-        row.style.display = '-webkit-flex';
-        row.style.display = 'flex';
-        row.style.webkitAlignItems = 'center';
-        row.style.alignItems = 'center';
-        row.style.webkitJustifyContent = 'space-between';
-        row.style.justifyContent = 'space-between';
 
         var toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
         toggleBtn.className = item.done ? 'btn btn-active' : 'btn';
+        toggleBtn.style.cssFloat = 'left';
         toggleBtn.innerHTML = item.done ? '✓' : '☐';
 
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-subtle';
+        delBtn.style.cssFloat = 'right';
+        delBtn.innerHTML = '✕';
+
         var labelSpan = document.createElement('div');
-        labelSpan.style.webkitFlex = '1 1 auto';
-        labelSpan.style.flex = '1 1 auto';
-        labelSpan.style.margin = '0 12px';
+        labelSpan.style.margin = '12px 90px 12px 86px';
         labelSpan.style.fontSize = '22px';
         if (item.done) {
           labelSpan.style.textDecoration = 'line-through';
         }
         labelSpan.appendChild(document.createTextNode(item.text));
-
-        var delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn btn-subtle';
-        delBtn.innerHTML = '✕';
 
         window.KoboOS.bindTap(toggleBtn, function () {
           state.tasks[taskIndex].done = !state.tasks[taskIndex].done;
@@ -93,8 +87,8 @@
         });
 
         row.appendChild(toggleBtn);
-        row.appendChild(labelSpan);
         row.appendChild(delBtn);
+        row.appendChild(labelSpan);
         els.list.appendChild(row);
       })(i);
     }

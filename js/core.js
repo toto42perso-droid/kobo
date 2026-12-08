@@ -138,29 +138,33 @@
       .replace(/'/g, '&#39;');
   }
 
-  /* Nettoyage anti-ghosting E-Ink : inversion franche pendant 150 ms */
-  function refreshEinkScreen() {
-    var htmlEl = document.documentElement;
-    var overlay = document.getElementById('eink-flash-overlay');
-    if (htmlEl.className.indexOf('eink-inverted') === -1) {
-      htmlEl.className = (htmlEl.className ? htmlEl.className + ' ' : '') + 'eink-inverted';
+  /* Force le rafraîchissement de rendu E-Ink sur AppleWebKit/538.1 Kobo */
+  function forceWebKitRepaint() {
+    var shell = document.getElementById('os-shell');
+    if (shell) {
+      shell.style.zoom = (shell.style.zoom === '1') ? '1.00001' : '1';
+      var dummy = shell.offsetHeight;
+      if (dummy < 0) { shell.className = shell.className; }
     }
+  }
+
+  /* Nettoyage anti-ghosting E-Ink : flash plein écran 150 ms sans casser les couleurs du texte */
+  function refreshEinkScreen() {
+    var overlay = document.getElementById('eink-flash-overlay');
     if (overlay) {
       overlay.className = '';
       overlay.style.display = 'block';
-    }
-    window.setTimeout(function () {
-      if (overlay) {
-        overlay.className = 'flash-white';
-      }
       window.setTimeout(function () {
-        htmlEl.className = htmlEl.className.replace(/\beink-inverted\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-        if (overlay) {
+        overlay.className = 'flash-white';
+        window.setTimeout(function () {
           overlay.style.display = 'none';
           overlay.className = '';
-        }
-      }, 60);
-    }, 90);
+          forceWebKitRepaint();
+        }, 70);
+      }, 80);
+    } else {
+      forceWebKitRepaint();
+    }
   }
 
   function applyAppearance() {
@@ -193,23 +197,47 @@
     }
   }
 
-  /* Gestion tactile rapide adaptée à la latence E-Ink (évite double déclenchement touch + click) */
+  /* Gestion tactile fiable sur Kobo E-Ink sans bloquer le focus ni le rendu texte */
   function bindTap(element, handler) {
     if (!element || typeof handler !== 'function') {
       return;
     }
-    var lastTouchTime = 0;
-    element.addEventListener('touchend', function (evt) {
-      lastTouchTime = new Date().getTime();
-      evt.preventDefault();
-      handler.call(element, evt);
+    var lastFire = 0;
+    var startX = 0;
+    var startY = 0;
+
+    element.addEventListener('touchstart', function (evt) {
+      if (evt.touches && evt.touches.length > 0) {
+        startX = evt.touches[0].clientX;
+        startY = evt.touches[0].clientY;
+      }
     }, false);
-    element.addEventListener('click', function (evt) {
+
+    element.addEventListener('touchend', function (evt) {
+      if (evt.changedTouches && evt.changedTouches.length > 0) {
+        var dx = Math.abs(evt.changedTouches[0].clientX - startX);
+        var dy = Math.abs(evt.changedTouches[0].clientY - startY);
+        if (dx > 28 || dy > 28) {
+          return; /* L'utilisateur faisait défiler l'écran */
+        }
+      }
       var now = new Date().getTime();
-      if (now - lastTouchTime < 550) {
+      if (now - lastFire < 450) {
         return;
       }
+      lastFire = now;
       handler.call(element, evt);
+      forceWebKitRepaint();
+    }, false);
+
+    element.addEventListener('click', function (evt) {
+      var now = new Date().getTime();
+      if (now - lastFire < 650) {
+        return;
+      }
+      lastFire = now;
+      handler.call(element, evt);
+      forceWebKitRepaint();
     }, false);
   }
 
@@ -314,8 +342,8 @@
     var viewport = document.getElementById('os-viewport');
     if (viewport) {
       viewport.className = targetApp.noScroll ? 'app-viewport no-scroll' : 'app-viewport';
-      viewport.scrollTop = 0;
     }
+    window.scrollTo(0, 0);
 
     var titleEl = document.getElementById('os-active-app-title');
     if (titleEl) {
@@ -334,6 +362,7 @@
 
     targetApp.onShow();
     updateStorageIndicator();
+    forceWebKitRepaint();
   }
 
   function setFontSize(size) {
