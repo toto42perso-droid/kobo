@@ -190,7 +190,7 @@
           '<button type="button" class="btn" id="sdk-easy">Facile</button>' +
           '<button type="button" class="btn" id="sdk-med">Moyen</button>' +
           '<button type="button" class="btn" id="sdk-hard">Difficile</button>' +
-          '<button type="button" class="btn btn-subtle" id="sdk-hint">💡 Indice</button>' +
+          '<button type="button" class="btn btn-subtle" id="sdk-hint">? Indice</button>' +
         '</div>' +
         '<div class="status-strip" id="sdk-status"></div>' +
         '<div class="sudoku-board" id="sdk-board"></div>' +

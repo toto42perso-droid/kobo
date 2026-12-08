@@ -172,7 +172,12 @@
     }
 
     var stageW = els.stage.clientWidth || 980;
-    var stageH = els.stage.clientHeight || 1020;
+    var availViewportH = (window.innerHeight || 1360) - 270;
+    if (availViewportH < 360) {
+      availViewportH = 620;
+    }
+    els.stage.style.height = availViewportH + 'px';
+    var stageH = els.stage.clientHeight || availViewportH;
     var pad = state.marginPx;
     var usableW = Math.max(240, stageW - pad * 2);
     var usableH = Math.max(220, stageH - pad * 2);
@@ -336,7 +341,7 @@
       '<div class="reader-container">' +
         '<div class="reader-bar">' +
           '<div class="reader-book-title" id="reader-book-title"></div>' +
-          '<div>' +
+          '<div style="float:right;">' +
             '<span id="reader-settings-summary" class="muted" style="margin-right:8px;font-size:16px;"></span>' +
             '<button type="button" class="btn" id="reader-btn-drawer">Importer / Réglages</button>' +
           '</div>' +
@@ -461,7 +466,7 @@
     id: 'reader',
     title: 'Lecteur E-Book',
     shortTitle: 'Lire',
-    icon: '📖',
+    icon: '¶',
     noScroll: true,
     init: initReader,
     onShow: function () {

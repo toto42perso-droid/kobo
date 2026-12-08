@@ -191,7 +191,7 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn btn-subtle';
-        b.innerHTML = '📌 ' + window.KoboOS.escapeHtml(item.title);
+        b.innerHTML = '★ ' + window.KoboOS.escapeHtml(item.title);
         window.KoboOS.bindTap(b, function () {
           displayArticle(item.title, item.extract);
         });
@@ -210,8 +210,8 @@
           '<button type="button" class="btn btn-primary" id="wiki-btn-search">Chercher</button>' +
         '</div>' +
         '<div class="toolbar">' +
-          '<button type="button" class="btn" id="wiki-btn-random">🎲 Article au hasard</button>' +
-          '<button type="button" class="btn" id="wiki-btn-save">📌 Sauver hors-ligne</button>' +
+          '<button type="button" class="btn" id="wiki-btn-random">★ Article au hasard</button>' +
+          '<button type="button" class="btn" id="wiki-btn-save">+ Sauver hors-ligne</button>' +
         '</div>' +
         '<div id="wiki-saved-bar" class="toolbar"></div>' +
         '<div class="status-strip" id="wiki-status">Encyclopédie Wikipédia Francophone — Sans image ni publicité</div>' +
