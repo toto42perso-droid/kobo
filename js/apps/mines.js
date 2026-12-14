@@ -181,7 +181,7 @@
         (function (idx) {
           var cell = document.createElement('div');
           cell.className = 'mines-cell';
-          window.KoboOS.bindTap(cell, function () {
+          window.InkOS.bindTap(cell, function () {
             onCellTap(idx);
           });
           rowEl.appendChild(cell);
@@ -191,16 +191,16 @@
       els.board.appendChild(rowEl);
     }
 
-    window.KoboOS.bindTap(els.modeBtn, function () {
+    window.InkOS.bindTap(els.modeBtn, function () {
       flagMode = !flagMode;
       renderMines();
     });
-    window.KoboOS.bindTap(document.getElementById('mns-btn-new'), newGame);
+    window.InkOS.bindTap(document.getElementById('mns-btn-new'), newGame);
 
     newGame();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'mines',
     title: 'Démineur E-Ink',
     shortTitle: 'Démineur',

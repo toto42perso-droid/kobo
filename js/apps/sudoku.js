@@ -81,7 +81,7 @@
   }
 
   function loadSudokuState() {
-    var saved = window.KoboOS.loadJson('sudoku_state', null);
+    var saved = window.InkOS.loadJson('sudoku_state', null);
     if (saved && saved.board && saved.board.length === 81) {
       state = saved;
     } else {
@@ -91,7 +91,7 @@
   }
 
   function saveSudokuState() {
-    window.KoboOS.saveJson('sudoku_state', state);
+    window.InkOS.saveJson('sudoku_state', state);
   }
 
   function hasConflict(idx) {
@@ -216,7 +216,7 @@
           if (col === 2 || col === 5) {
             cell.style.borderRight = '3px solid #000000';
           }
-          window.KoboOS.bindTap(cell, function () {
+          window.InkOS.bindTap(cell, function () {
             selectedIdx = idx;
             renderSudoku();
           });
@@ -231,36 +231,36 @@
     var i;
     for (i = 0; i < padBtns.length; i++) {
       (function (btn) {
-        window.KoboOS.bindTap(btn, function () {
+        window.InkOS.bindTap(btn, function () {
           placeDigit(parseInt(btn.getAttribute('data-digit'), 10));
         });
       })(padBtns[i]);
     }
 
-    window.KoboOS.bindTap(document.getElementById('sdk-easy'), function () {
+    window.InkOS.bindTap(document.getElementById('sdk-easy'), function () {
       state = generateNewSudoku(30, 'Facile');
       selectedIdx = -1;
       saveSudokuState();
       renderSudoku();
     });
-    window.KoboOS.bindTap(document.getElementById('sdk-med'), function () {
+    window.InkOS.bindTap(document.getElementById('sdk-med'), function () {
       state = generateNewSudoku(42, 'Moyen');
       selectedIdx = -1;
       saveSudokuState();
       renderSudoku();
     });
-    window.KoboOS.bindTap(document.getElementById('sdk-hard'), function () {
+    window.InkOS.bindTap(document.getElementById('sdk-hard'), function () {
       state = generateNewSudoku(52, 'Difficile');
       selectedIdx = -1;
       saveSudokuState();
       renderSudoku();
     });
-    window.KoboOS.bindTap(document.getElementById('sdk-hint'), giveHint);
+    window.InkOS.bindTap(document.getElementById('sdk-hint'), giveHint);
 
     renderSudoku();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'sudoku',
     title: 'Sudoku E-Ink 9×9',
     shortTitle: 'Sudoku',

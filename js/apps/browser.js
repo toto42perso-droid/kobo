@@ -8,7 +8,8 @@
   'use strict';
 
   var DEFAULT_BOOKMARKS = [
-    { title: 'NPR Text-Only', url: 'https://text.npr.org/' },
+    { title: 'Frandroid', url: 'https://www.frandroid.com/' },
+    { title: 'Google', url: 'https://www.google.com/' },
     { title: 'CNN Lite', url: 'https://lite.cnn.com/' },
     { title: 'Hacker News', url: 'https://news.ycombinator.com/' },
     { title: 'Wikipédia FR', url: 'https://fr.m.wikipedia.org/wiki/Wikip%C3%A9dia:Accueil_principal' }
@@ -28,7 +29,7 @@
   var els = {};
 
   function loadBrowserState() {
-    var saved = window.KoboOS.loadJson('browser_state', null);
+    var saved = window.InkOS.loadJson('browser_state', null);
     if (saved && typeof saved === 'object') {
       state.currentUrl = saved.currentUrl || state.currentUrl;
       state.corsProxy = (typeof saved.corsProxy === 'string') ? saved.corsProxy : state.corsProxy;
@@ -38,7 +39,7 @@
   }
 
   function saveBrowserState() {
-    window.KoboOS.saveJson('browser_state', {
+    window.InkOS.saveJson('browser_state', {
       currentUrl: state.currentUrl,
       corsProxy: state.corsProxy,
       useProxy: state.useProxy,
@@ -51,42 +52,28 @@
     if (!raw) {
       return '';
     }
-    /* Si contient des espaces ou pas de point, recherche DuckDuckGo HTML Lite */
-    if (raw.indexOf(' ') !== -1 || raw.indexOf('.') === -1) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:\/\//i.test(raw)) {
+      return '';
+    }
+    if (raw.indexOf(' ') !== -1 || (raw.indexOf('.') === -1 && !/^https?:\/\//i.test(raw))) {
       return 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(raw);
     }
-    if (raw.indexOf('http://') !== 0 && raw.indexOf('https://') !== 0) {
-      return 'https://' + raw;
-    }
-    return raw;
+    return /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
   }
 
   function resolveRelativeUrl(baseUrl, href) {
-    if (!href) {
+    var h = String(href || '').replace(/^\s+|\s+$/g, '');
+    if (!h || h.charAt(0) === '#' || (/^[a-z][a-z0-9+.-]*:/i.test(h) && !/^https?:\/\//i.test(h))) {
       return '';
     }
-    var h = String(href).replace(/^\s+|\s+$/g, '');
-    if (!h || h.indexOf('javascript:') === 0 || h.indexOf('mailto:') === 0 || h.charAt(0) === '#') {
-      return '';
-    }
-    if (h.indexOf('http://') === 0 || h.indexOf('https://') === 0) {
-      return h;
-    }
-    var m = String(baseUrl).match(/^(https?:\/\/[^\/]+)(\/[^?#]*)?/i);
-    if (!m) {
-      return h;
-    }
-    var origin = m[1];
-    var path = m[2] || '/';
-    if (h.indexOf('//') === 0) {
-      return 'https:' + h;
-    }
-    if (h.charAt(0) === '/') {
-      return origin + h;
-    }
-    var lastSlash = path.lastIndexOf('/');
-    var dir = lastSlash >= 0 ? path.substring(0, lastSlash + 1) : '/';
-    return origin + dir + h;
+    var doc = document.implementation.createHTMLDocument('');
+    var base = doc.createElement('base');
+    base.href = baseUrl;
+    doc.head.appendChild(base);
+    var link = doc.createElement('a');
+    link.href = h;
+    doc.body.appendChild(link);
+    return /^https?:\/\//i.test(link.href) ? link.href : '';
   }
 
   function decodeEntities(txt) {
@@ -109,11 +96,15 @@
     }
     els.viewport.innerHTML = '';
 
-    var parser = new window.DOMParser();
-    var doc = parser.parseFromString(rawHtml, 'text/html');
+    var doc;
+    try { doc = new window.DOMParser().parseFromString(rawHtml, 'text/html'); } catch (e) {}
+    if (!doc || !doc.body) {
+      doc = document.implementation.createHTMLDocument('');
+      doc.documentElement.innerHTML = rawHtml;
+    }
 
     /* Retirer les éléments bruyants ou dangereux */
-    var noisyTags = ['script', 'style', 'noscript', 'svg', 'img', 'picture', 'video', 'audio', 'iframe', 'canvas', 'form', 'nav', 'footer'];
+    var noisyTags = ['script', 'style', 'noscript', 'svg', 'img', 'picture', 'video', 'audio', 'iframe', 'canvas', 'form', 'nav', 'footer', 'object', 'embed', 'link', 'meta', 'base', 'template'];
     var t;
     var nodes;
     var k;
@@ -208,13 +199,13 @@
             try { resolved = decodeURIComponent(uddgMatch[1]); } catch (e1) {}
           }
         }
-        if (linkText && resolved) {
+        if (linkText && /^https?:\/\//i.test(resolved)) {
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'browser-link-btn';
           btn.appendChild(document.createTextNode(linkText.length > 90 ? (linkText.substring(0, 90) + '...') : linkText));
           (function (targetHref) {
-            window.KoboOS.bindTap(btn, function () {
+            window.InkOS.bindTap(btn, function () {
               navigateTo(targetHref, true);
             });
           })(resolved);
@@ -247,7 +238,7 @@
     walkChildren(root, container);
 
     if (blockCount === 0) {
-      var fallback = decodeEntities(rawHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).substring(0, 8000);
+      var fallback = (root.textContent || root.innerText || '').replace(/\s+/g, ' ').substring(0, 8000);
       var p = document.createElement('p');
       p.appendChild(document.createTextNode(fallback || '(Page vide ou entièrement générée par JavaScript moderne.)'));
       container.appendChild(p);
@@ -257,9 +248,13 @@
     els.viewport.scrollTop = 0;
   }
 
+  var navigationId = 0;
+
   function navigateTo(rawTarget, pushHistory) {
+    var ticket = ++navigationId;
     var url = normalizeInputToUrl(rawTarget);
     if (!url) {
+      els.status.innerHTML = 'Adresse invalide. Seules les adresses HTTP et HTTPS sont acceptées.';
       return;
     }
 
@@ -270,6 +265,7 @@
 
     state.currentUrl = url;
     els.urlInput.value = url;
+    els.direct.href = url;
     saveBrowserState();
 
     if (pushHistory) {
@@ -280,49 +276,51 @@
       state.historyIndex = state.history.length - 1;
     }
 
-    var requestUrl = (state.useProxy && state.corsProxy)
-      ? (state.corsProxy + encodeURIComponent(url))
-      : url;
+    var urls = [];
+    if (state.useProxy) {
+      if (state.corsProxy) { urls.push(state.corsProxy + encodeURIComponent(url)); }
+      var alternate = 'https://corsproxy.io/?url=' + encodeURIComponent(url);
+      if (urls[0] !== alternate) { urls.push(alternate); }
+    } else { urls.push(url); }
+    var attempt = 0;
+    els.viewport.innerHTML = '<p>Chargement en cours...</p>';
 
-    els.status.innerHTML = 'Chargement E-Ink : ' + window.KoboOS.escapeHtml(url) + ' ...';
-
-    var xhr = new window.XMLHttpRequest();
-    activeXhr = xhr;
-    try {
-      xhr.open('GET', requestUrl, true);
-      xhr.timeout = 25000;
-      xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4) {
-          return;
-        }
+    function next() {
+      if (ticket !== navigationId) { return; }
+      if (attempt >= urls.length) {
         activeXhr = null;
-        if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
-          els.status.innerHTML = 'Page chargée (Mode Lecture Texte E-Ink) — ' + window.KoboOS.escapeHtml(url);
-          renderHtmlInReaderMode(xhr.responseText, url);
-        } else {
-          els.status.innerHTML = 'Erreur HTTP ' + xhr.status + ' sur ' + window.KoboOS.escapeHtml(url);
-          els.viewport.innerHTML =
-            '<p><strong>Impossible de charger cette page (HTTP ' + xhr.status + ').</strong></p>' +
-            '<p>Vérifiez votre connexion Wi-Fi Kobo ou activez/changez le proxy CORS dans Favoris &amp; Proxy.</p>' +
-            '<p><a href="' + window.KoboOS.escapeHtml(url) + '" target="_blank" rel="noopener">Ouvrir directement dans l\'onglet natif Kobo &raquo;</a></p>';
-        }
-      };
-      xhr.onerror = function () {
-        activeXhr = null;
-        els.status.innerHTML = 'Erreur réseau / CORS.';
-        els.viewport.innerHTML =
-          '<p><strong>Blocage CORS ou erreur réseau.</strong></p>' +
-          '<p><a href="' + window.KoboOS.escapeHtml(url) + '" target="_blank" rel="noopener">Ouvrir l\'URL directement hors du mode lecteur &raquo;</a></p>';
-      };
-      xhr.ontimeout = function () {
-        activeXhr = null;
-        els.status.innerHTML = 'Délai dépassé (25s).';
-      };
-      xhr.send(null);
-    } catch (err) {
-      activeXhr = null;
-      els.status.innerHTML = 'Exception XHR : ' + String(err);
+        els.status.innerHTML = 'Lecture intégrée indisponible. Utilisez « Ouvrir le site ».';
+        els.viewport.innerHTML = '<p>Le site ou le relais peut refuser la connexion. Les pages nécessitant une connexion ou du JavaScript ne sont pas prises en charge par le lecteur texte.</p>';
+        return;
+      }
+      els.status.innerHTML = 'Chargement : ' + window.InkOS.escapeHtml(url) + ' (essai ' + (attempt + 1) + '/' + urls.length + ')';
+      var xhr = new window.XMLHttpRequest();
+      activeXhr = xhr;
+      var done = false;
+      function fail() {
+        if (done || ticket !== navigationId) { return; }
+        done = true;
+        next();
+      }
+      try {
+        xhr.open('GET', urls[attempt++], true);
+        xhr.timeout = 15000;
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4 || done || ticket !== navigationId) { return; }
+          if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+            try {
+              renderHtmlInReaderMode(xhr.responseText, url);
+              done = true;
+              activeXhr = null;
+              els.status.innerHTML = 'Lecture texte — ' + window.InkOS.escapeHtml(url);
+            } catch (e) { fail(); }
+          } else { fail(); }
+        };
+        xhr.onerror = xhr.ontimeout = fail;
+        xhr.send(null);
+      } catch (e) { fail(); }
     }
+    next();
   }
 
   function renderBookmarks() {
@@ -337,8 +335,8 @@
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-subtle';
-        btn.innerHTML = '★ ' + window.KoboOS.escapeHtml(bm.title);
-        window.KoboOS.bindTap(btn, function () {
+        btn.innerHTML = '★ ' + window.InkOS.escapeHtml(bm.title);
+        window.InkOS.bindTap(btn, function () {
           bookmarksOpen = false;
           els.bmPanel.style.display = 'none';
           navigateTo(bm.url, true);
@@ -356,7 +354,7 @@
         '<div class="browser-bar">' +
           '<button type="button" class="btn" id="brw-btn-back" title="Précédent">&laquo;</button>' +
           '<button type="button" class="btn" id="brw-btn-fwd" title="Suivant">&raquo;</button>' +
-          '<input type="text" id="brw-url-input" class="browser-url-input" value="' + window.KoboOS.escapeHtml(state.currentUrl) + '" placeholder="URL (https://...) ou recherche Web...">' +
+          '<input type="text" id="brw-url-input" class="browser-url-input" value="' + window.InkOS.escapeHtml(state.currentUrl) + '" placeholder="URL (https://...) ou recherche Web...">' +
           '<button type="button" class="btn btn-primary" id="brw-btn-go">Aller</button>' +
           '<button type="button" class="btn" id="brw-btn-bm">★ Favoris</button>' +
         '</div>' +
@@ -368,7 +366,7 @@
           '</div>' +
           '<div id="brw-bm-list" class="toolbar"></div>' +
           '<label class="field-label">Proxy CORS pour extraction HTML :</label>' +
-          '<input type="text" id="brw-proxy-input" value="' + window.KoboOS.escapeHtml(state.corsProxy) + '">' +
+          '<input type="text" id="brw-proxy-input" value="' + window.InkOS.escapeHtml(state.corsProxy) + '">' +
           '<div class="toolbar" style="margin-top:8px;margin-bottom:0;">' +
             '<button type="button" class="btn" id="brw-btn-toggle-proxy">Proxy : ' + (state.useProxy ? 'ACTIVÉ' : 'DÉSACTIVÉ') + '</button>' +
             '<button type="button" class="btn btn-primary" id="brw-btn-save-proxy">Enregistrer Proxy</button>' +
@@ -376,16 +374,25 @@
         '</div>' +
 
         '<div class="status-strip" id="brw-status">Saisissez une adresse Web ou un mot-clé puis appuyez sur Aller (ou choisissez un ★ Favori).</div>' +
+        '<p><a class="btn" id="brw-direct" href="' + window.InkOS.escapeHtml(normalizeInputToUrl(state.currentUrl)) + '">Ouvrir le site</a></p>' +
+        '<p>Le lecteur texte transmet l’adresse demandée au relais CORS choisi (puis à un second relais en cas d’échec). Ne l’utilisez pas pour des pages privées. « Ouvrir le site » accède directement au site, sans relais.</p>' +
         '<div class="browser-viewport" id="brw-viewport">' +
           '<h3>Navigateur Web Texte E-Ink</h3>' +
-          '<p>Conçu sans <code>&lt;iframe&gt;</code> pour contourner les blocages X-Frame-Options et alléger le processeur ARMv7 de votre Kobo :</p>' +
-          '<p>• Convertit toute page Web en texte net Noir &amp; Blanc à fort contraste.<br>' +
+          '<p>Conçu sans <code>&lt;iframe&gt;</code> pour contourner les blocages X-Frame-Options et alléger le processeur ARMv7 de votre liseuse :</p>' +
+          '<p>• Convertit les pages HTML accessibles en texte net Noir &amp; Blanc à fort contraste.<br>' +
           '• Supprime automatiquement images lourdes, vidéos, traqueurs et publicités.<br>' +
           '• Permet aussi de lancer une recherche Web en tapant simplement des mots-clés dans la barre d\'adresse.</p>' +
         '</div>' +
       '</div>';
 
     els.urlInput = document.getElementById('brw-url-input');
+    els.direct = document.getElementById('brw-direct');
+    function updateDirect() {
+      var url = normalizeInputToUrl(els.urlInput.value);
+      if (url) { els.direct.href = url; } else { els.direct.removeAttribute('href'); }
+    }
+    els.urlInput.addEventListener('input', updateDirect, false);
+    els.direct.addEventListener('click', updateDirect, false);
     els.bmPanel = document.getElementById('brw-bm-panel');
     els.bmList = document.getElementById('brw-bm-list');
     els.proxyInput = document.getElementById('brw-proxy-input');
@@ -393,7 +400,7 @@
     els.status = document.getElementById('brw-status');
     els.viewport = document.getElementById('brw-viewport');
 
-    window.KoboOS.bindTap(document.getElementById('brw-btn-go'), function () {
+    window.InkOS.bindTap(document.getElementById('brw-btn-go'), function () {
       navigateTo(els.urlInput.value, true);
     });
 
@@ -405,26 +412,26 @@
       }
     }, false);
 
-    window.KoboOS.bindTap(document.getElementById('brw-btn-back'), function () {
+    window.InkOS.bindTap(document.getElementById('brw-btn-back'), function () {
       if (state.historyIndex > 0) {
         state.historyIndex -= 1;
         navigateTo(state.history[state.historyIndex], false);
       }
     });
 
-    window.KoboOS.bindTap(document.getElementById('brw-btn-fwd'), function () {
+    window.InkOS.bindTap(document.getElementById('brw-btn-fwd'), function () {
       if (state.historyIndex < state.history.length - 1) {
         state.historyIndex += 1;
         navigateTo(state.history[state.historyIndex], false);
       }
     });
 
-    window.KoboOS.bindTap(document.getElementById('brw-btn-bm'), function () {
+    window.InkOS.bindTap(document.getElementById('brw-btn-bm'), function () {
       bookmarksOpen = !bookmarksOpen;
       els.bmPanel.style.display = bookmarksOpen ? 'block' : 'none';
     });
 
-    window.KoboOS.bindTap(document.getElementById('brw-btn-add-bm'), function () {
+    window.InkOS.bindTap(document.getElementById('brw-btn-add-bm'), function () {
       var u = els.urlInput.value.replace(/^\s+|\s+$/g, '');
       if (!u) {
         return;
@@ -435,13 +442,13 @@
       renderBookmarks();
     });
 
-    window.KoboOS.bindTap(els.toggleProxyBtn, function () {
+    window.InkOS.bindTap(els.toggleProxyBtn, function () {
       state.useProxy = !state.useProxy;
       els.toggleProxyBtn.innerHTML = 'Proxy : ' + (state.useProxy ? 'ACTIVÉ' : 'DÉSACTIVÉ');
       saveBrowserState();
     });
 
-    window.KoboOS.bindTap(document.getElementById('brw-btn-save-proxy'), function () {
+    window.InkOS.bindTap(document.getElementById('brw-btn-save-proxy'), function () {
       state.corsProxy = els.proxyInput.value.replace(/^\s+|\s+$/g, '');
       saveBrowserState();
       bookmarksOpen = false;
@@ -451,7 +458,7 @@
     renderBookmarks();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'browser',
     title: 'Navigateur Web E-Ink',
     shortTitle: 'Web',

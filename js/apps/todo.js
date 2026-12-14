@@ -14,7 +14,7 @@
   var els = {};
 
   function loadTodoState() {
-    var saved = window.KoboOS.loadJson('todo_state', null);
+    var saved = window.InkOS.loadJson('todo_state', null);
     if (saved && saved.tasks) {
       state.tasks = saved.tasks;
       state.filter = saved.filter || 'all';
@@ -29,7 +29,7 @@
   }
 
   function saveTodoState() {
-    window.KoboOS.saveJson('todo_state', state);
+    window.InkOS.saveJson('todo_state', state);
   }
 
   function renderTasks() {
@@ -74,13 +74,13 @@
         }
         labelSpan.appendChild(document.createTextNode(item.text));
 
-        window.KoboOS.bindTap(toggleBtn, function () {
+        window.InkOS.bindTap(toggleBtn, function () {
           state.tasks[taskIndex].done = !state.tasks[taskIndex].done;
           saveTodoState();
           renderTasks();
         });
 
-        window.KoboOS.bindTap(delBtn, function () {
+        window.InkOS.bindTap(delBtn, function () {
           state.tasks.splice(taskIndex, 1);
           saveTodoState();
           renderTasks();
@@ -130,7 +130,7 @@
     els.summary = document.getElementById('todo-summary');
     els.list = document.getElementById('todo-list');
 
-    window.KoboOS.bindTap(document.getElementById('todo-btn-add'), addTask);
+    window.InkOS.bindTap(document.getElementById('todo-btn-add'), addTask);
     els.input.addEventListener('keydown', function (evt) {
       if ((evt.keyCode || evt.which) === 13) {
         evt.preventDefault();
@@ -138,22 +138,22 @@
       }
     }, false);
 
-    window.KoboOS.bindTap(document.getElementById('todo-flt-all'), function () {
+    window.InkOS.bindTap(document.getElementById('todo-flt-all'), function () {
       state.filter = 'all';
       saveTodoState();
       renderTasks();
     });
-    window.KoboOS.bindTap(document.getElementById('todo-flt-active'), function () {
+    window.InkOS.bindTap(document.getElementById('todo-flt-active'), function () {
       state.filter = 'active';
       saveTodoState();
       renderTasks();
     });
-    window.KoboOS.bindTap(document.getElementById('todo-flt-done'), function () {
+    window.InkOS.bindTap(document.getElementById('todo-flt-done'), function () {
       state.filter = 'done';
       saveTodoState();
       renderTasks();
     });
-    window.KoboOS.bindTap(document.getElementById('todo-btn-purge'), function () {
+    window.InkOS.bindTap(document.getElementById('todo-btn-purge'), function () {
       var kept = [];
       var i;
       for (i = 0; i < state.tasks.length; i++) {
@@ -167,7 +167,7 @@
     renderTasks();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'todo',
     title: 'Liste de Tâches',
     shortTitle: 'Tâches',

@@ -14,7 +14,7 @@
     if (!els.fontBtns) {
       return;
     }
-    var st = window.KoboOS.getOsState();
+    var st = window.InkOS.getOsState();
     var i;
     var sz;
     for (i = 0; i < els.fontBtns.length; i++) {
@@ -50,12 +50,12 @@
         '<div class="panel">' +
           '<div class="panel-header"><span>Maintenance &amp; Réinitialisation</span></div>' +
           '<p>Efface toutes les notes, livres importés, parties d\'échecs, clés API et préférences enregistrées dans <code>localStorage</code>.</p>' +
-          '<button type="button" class="btn btn-block" id="set-btn-reset">Réinitialiser toutes les données KoboInk OS</button>' +
+          '<button type="button" class="btn btn-block" id="set-btn-reset">Réinitialiser toutes les données Ink OS</button>' +
         '</div>' +
 
         '<div class="panel">' +
-          '<div class="panel-header"><span>À propos de KoboInk OS</span></div>' +
-          '<p><strong>KoboInk WebOS v1.0</strong> — Architecture 100 % JavaScript ES5 strict &amp; CSS3 WebKit 538.1 sans animation, optimisée pour écran E-Ink 1080 × 1440 px sur processeur Linux ARMv7l.</p>' +
+          '<div class="panel-header"><span>À propos de Ink OS</span></div>' +
+          '<p><strong>Ink WebOS v1.0</strong> — Architecture 100 % JavaScript ES5 strict &amp; CSS3 WebKit 538.1 sans animation, optimisée pour écran E-Ink 1080 × 1440 px sur processeur Linux ARMv7l.</p>' +
         '</div>' +
       '</div>';
 
@@ -67,37 +67,37 @@
     var i;
     for (i = 0; i < els.fontBtns.length; i++) {
       (function (btn) {
-        window.KoboOS.bindTap(btn, function () {
-          window.KoboOS.setFontSize(btn.getAttribute('data-size'));
+        window.InkOS.bindTap(btn, function () {
+          window.InkOS.setFontSize(btn.getAttribute('data-size'));
           updateSettingsUI();
         });
       })(els.fontBtns[i]);
     }
 
-    window.KoboOS.bindTap(els.nightBtn, function () {
-      var st = window.KoboOS.getOsState();
-      window.KoboOS.setNightMode(!st.nightMode);
+    window.InkOS.bindTap(els.nightBtn, function () {
+      var st = window.InkOS.getOsState();
+      window.InkOS.setNightMode(!st.nightMode);
       updateSettingsUI();
     });
 
-    window.KoboOS.bindTap(document.getElementById('set-btn-flash'), function () {
-      window.KoboOS.refreshEinkScreen();
+    window.InkOS.bindTap(document.getElementById('set-btn-flash'), function () {
+      window.InkOS.refreshEinkScreen();
     });
 
-    window.KoboOS.bindTap(els.resetBtn, function () {
+    window.InkOS.bindTap(els.resetBtn, function () {
       if (!confirmResetArmed) {
         confirmResetArmed = true;
         els.resetBtn.innerHTML = 'CONFIRMER LA SUPPRESSION DÉFINITIVE (Appuyer à nouveau)';
         els.resetBtn.className = 'btn btn-primary btn-block';
         return;
       }
-      window.KoboOS.resetAllData();
+      window.InkOS.resetAllData();
     });
 
     updateSettingsUI();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'settings',
     title: 'Paramètres Système',
     shortTitle: 'Réglages',
@@ -106,7 +106,7 @@
     onShow: function () {
       confirmResetArmed = false;
       if (els.resetBtn) {
-        els.resetBtn.innerHTML = 'Réinitialiser toutes les données KoboInk OS';
+        els.resetBtn.innerHTML = 'Réinitialiser toutes les données Ink OS';
         els.resetBtn.className = 'btn btn-block';
       }
       updateSettingsUI();

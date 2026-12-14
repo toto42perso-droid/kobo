@@ -16,7 +16,7 @@
   var els = {};
 
   function loadWikiState() {
-    var saved = window.KoboOS.loadJson('wiki_state', null);
+    var saved = window.InkOS.loadJson('wiki_state', null);
     if (saved && typeof saved === 'object') {
       state.lastTitle = saved.lastTitle || '';
       state.lastExtract = saved.lastExtract || '';
@@ -25,7 +25,7 @@
   }
 
   function saveWikiState() {
-    window.KoboOS.saveJson('wiki_state', state);
+    window.InkOS.saveJson('wiki_state', state);
   }
 
   function displayArticle(title, text) {
@@ -35,18 +35,18 @@
 
     var paragraphs = String(text || '').split(/\n+/);
     var html = '<h2 style="margin-top:0;border-bottom:3px solid #000000;padding-bottom:8px;">' +
-      window.KoboOS.escapeHtml(title) + '</h2>';
+      window.InkOS.escapeHtml(title) + '</h2>';
     var i;
     var p;
     for (i = 0; i < paragraphs.length; i++) {
       p = paragraphs[i].replace(/^\s+|\s+$/g, '');
       if (!p) { continue; }
       if (p.indexOf('===') === 0) {
-        html += '<h3>' + window.KoboOS.escapeHtml(p.replace(/=/g, '')) + '</h3>';
+        html += '<h3>' + window.InkOS.escapeHtml(p.replace(/=/g, '')) + '</h3>';
       } else if (p.indexOf('==') === 0) {
-        html += '<h2 style="border-bottom:2px solid #000000;padding-bottom:4px;">' + window.KoboOS.escapeHtml(p.replace(/=/g, '')) + '</h2>';
+        html += '<h2 style="border-bottom:2px solid #000000;padding-bottom:4px;">' + window.InkOS.escapeHtml(p.replace(/=/g, '')) + '</h2>';
       } else {
-        html += '<p style="text-align:justify;margin:0 0 14px 0;">' + window.KoboOS.escapeHtml(p) + '</p>';
+        html += '<p style="text-align:justify;margin:0 0 14px 0;">' + window.InkOS.escapeHtml(p) + '</p>';
       }
     }
     els.articleBox.innerHTML = html;
@@ -55,7 +55,7 @@
   }
 
   function fetchFullArticle(title) {
-    els.status.innerHTML = 'Téléchargement de l\'article « ' + window.KoboOS.escapeHtml(title) + ' » ...';
+    els.status.innerHTML = 'Téléchargement de l\'article « ' + window.InkOS.escapeHtml(title) + ' » ...';
     var api = 'https://fr.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles=' +
       encodeURIComponent(title);
 
@@ -72,7 +72,7 @@
           for (k in pages) {
             if (pages.hasOwnProperty(k)) {
               var pg = pages[k];
-              els.status.innerHTML = 'Article affiché : ' + window.KoboOS.escapeHtml(pg.title || title);
+              els.status.innerHTML = 'Article affiché : ' + window.InkOS.escapeHtml(pg.title || title);
               displayArticle(pg.title || title, pg.extract || '(Aucun texte disponible.)');
               return;
             }
@@ -92,7 +92,7 @@
     if (!q) {
       return;
     }
-    els.status.innerHTML = 'Recherche sur Wikipédia FR : « ' + window.KoboOS.escapeHtml(q) + ' » ...';
+    els.status.innerHTML = 'Recherche sur Wikipédia FR : « ' + window.InkOS.escapeHtml(q) + ' » ...';
     var url = 'https://fr.wikipedia.org/w/api.php?action=query&list=search&srlimit=10&format=json&origin=*&srsearch=' +
       encodeURIComponent(q);
 
@@ -118,9 +118,9 @@
               card.className = 'rss-item';
               var cleanSnippet = String(hit.snippet || '').replace(/<[^>]+>/g, '');
               card.innerHTML =
-                '<div class="rss-item-title">' + window.KoboOS.escapeHtml(hit.title) + '</div>' +
-                '<div>' + window.KoboOS.escapeHtml(cleanSnippet) + '...</div>';
-              window.KoboOS.bindTap(card, function () {
+                '<div class="rss-item-title">' + window.InkOS.escapeHtml(hit.title) + '</div>' +
+                '<div>' + window.InkOS.escapeHtml(cleanSnippet) + '...</div>';
+              window.InkOS.bindTap(card, function () {
                 fetchFullArticle(hit.title);
               });
               els.resultsBox.appendChild(card);
@@ -191,8 +191,8 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn btn-subtle';
-        b.innerHTML = '★ ' + window.KoboOS.escapeHtml(item.title);
-        window.KoboOS.bindTap(b, function () {
+        b.innerHTML = '★ ' + window.InkOS.escapeHtml(item.title);
+        window.InkOS.bindTap(b, function () {
           displayArticle(item.title, item.extract);
         });
         els.savedBar.appendChild(b);
@@ -217,7 +217,7 @@
         '<div class="status-strip" id="wiki-status">Encyclopédie Wikipédia Francophone — Sans image ni publicité</div>' +
         '<div id="wiki-results"></div>' +
         '<div class="browser-viewport" id="wiki-article">' +
-          '<p>Lancez une recherche ou touchez <strong>Article au hasard</strong> pour découvrir un sujet sur votre liseuse Kobo.</p>' +
+          '<p>Lancez une recherche ou touchez <strong>Article au hasard</strong> pour découvrir un sujet sur votre liseuse liseuse.</p>' +
         '</div>' +
       '</div>';
 
@@ -227,9 +227,9 @@
     els.articleBox = document.getElementById('wiki-article');
     els.savedBar = document.getElementById('wiki-saved-bar');
 
-    window.KoboOS.bindTap(document.getElementById('wiki-btn-search'), searchWikipedia);
-    window.KoboOS.bindTap(document.getElementById('wiki-btn-random'), fetchRandomArticle);
-    window.KoboOS.bindTap(document.getElementById('wiki-btn-save'), saveCurrentOffline);
+    window.InkOS.bindTap(document.getElementById('wiki-btn-search'), searchWikipedia);
+    window.InkOS.bindTap(document.getElementById('wiki-btn-random'), fetchRandomArticle);
+    window.InkOS.bindTap(document.getElementById('wiki-btn-save'), saveCurrentOffline);
 
     els.queryInput.addEventListener('keydown', function (evt) {
       if ((evt.keyCode || evt.which) === 13) {
@@ -244,7 +244,7 @@
     }
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'wiki',
     title: 'Wikipédia E-Ink',
     shortTitle: 'Wiki',

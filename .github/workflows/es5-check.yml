@@ -6,7 +6,7 @@ on:
 
 jobs:
   es5-check:
-    name: Verify pure ES5 syntax (AppleWebKit/538.1 Kobo)
+    name: Verify pure ES5 syntax (AppleWebKit/538.1 liseuse)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -17,8 +17,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install test dependencies
+        run: npm ci
+
+      - name: Test applications
+        run: npm test
+
       - name: Run es-check in strict ES5 mode
-        run: npx --yes es-check es5 "js/**/*.js"
+        run: npm run check:es5
 
       - name: Verify absence of forbidden ES6+ and modern CSS constructs
         run: |
@@ -30,4 +36,4 @@ jobs:
             echo "Forbidden modern CSS construct detected in css/"
             exit 1
           fi
-          echo "All JS and CSS files comply strictly with Kobo AppleWebKit/538.1 constraints."
+          echo "All JS and CSS files comply strictly with liseuse AppleWebKit/538.1 constraints."

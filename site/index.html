@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>KoboInk OS — WebOS E-Ink ES5</title>
-  <link rel="stylesheet" href="../css/eink.css">
+  <title>Ink OS — WebOS E-Ink ES5</title>
+  <link rel="stylesheet" href="../css/eink.css?v=20261207-1">
 </head>
 <body class="font-m">
 
@@ -18,7 +18,7 @@
     <!-- Barre supérieure (Top Bar) -->
     <header class="topbar">
       <div class="topbar-left">
-        <span class="os-brand" id="os-brand-home" style="cursor:pointer;" title="Retour à la grille de toutes les applications">KoboInk OS</span>
+        <span class="os-brand" id="os-brand-home" style="cursor:pointer;" title="Retour à la grille de toutes les applications">Ink OS</span>
         <span class="os-active-title" id="os-active-app-title">Accueil</span>
       </div>
       <div class="topbar-right">
@@ -51,37 +51,37 @@
     </main>
 
     <!-- Dock inférieur à larges zones tactiles (>= 60x60 px) -->
-    <nav class="dock" id="os-dock" aria-label="Navigation KoboInk OS"></nav>
+    <nav class="dock" id="os-dock" aria-label="Navigation Ink OS"></nav>
 
   </div>
 
   <!-- Chargement séquentiel sans bundler (100 % ES5 strict) -->
-  <script src="../js/core.js"></script>
-  <script src="../js/apps/home.js"></script>
-  <script src="../js/apps/browser.js"></script>
-  <script src="../js/apps/reader.js"></script>
-  <script src="../js/apps/wiki.js"></script>
-  <script src="../js/apps/weather.js"></script>
-  <script src="../js/apps/rss.js"></script>
-  <script src="../js/apps/ai.js"></script>
-  <script src="../js/apps/notes.js"></script>
-  <script src="../js/apps/todo.js"></script>
-  <script src="../js/apps/calc.js"></script>
-  <script src="../js/apps/pomodoro.js"></script>
-  <script src="../js/apps/sketch.js"></script>
-  <script src="../js/apps/chess.js"></script>
-  <script src="../js/apps/sudoku.js"></script>
-  <script src="../js/apps/mines.js"></script>
-  <script src="../js/apps/terminal.js"></script>
-  <script src="../js/apps/sensors.js"></script>
-  <script src="../js/apps/settings.js"></script>
+  <script src="../js/core.js?v=20261207-1"></script>
+  <script src="../js/apps/home.js?v=20261207-1"></script>
+  <script src="../js/apps/browser.js?v=20261207-1"></script>
+  <script src="../js/apps/reader.js?v=20261207-1"></script>
+  <script src="../js/apps/wiki.js?v=20261207-1"></script>
+  <script src="../js/apps/weather.js?v=20261207-1"></script>
+  <script src="../js/apps/rss.js?v=20261207-1"></script>
+  <script src="../js/apps/ai.js?v=20261207-1"></script>
+  <script src="../js/apps/notes.js?v=20261207-1"></script>
+  <script src="../js/apps/todo.js?v=20261207-1"></script>
+  <script src="../js/apps/calc.js?v=20261207-1"></script>
+  <script src="../js/apps/pomodoro.js?v=20261207-1"></script>
+  <script src="../js/apps/sketch.js?v=20261207-1"></script>
+  <script src="../js/apps/chess.js?v=20261207-1"></script>
+  <script src="../js/apps/sudoku.js?v=20261207-1"></script>
+  <script src="../js/apps/mines.js?v=20261207-1"></script>
+  <script src="../js/apps/terminal.js?v=20261207-1"></script>
+  <script src="../js/apps/sensors.js?v=20261207-1"></script>
+  <script src="../js/apps/settings.js?v=20261207-1"></script>
   <script>
     (function () {
       if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        window.KoboOS.boot();
+        window.InkOS.boot();
       } else {
         document.addEventListener('DOMContentLoaded', function () {
-          window.KoboOS.boot();
+          window.InkOS.boot();
         }, false);
       }
     })();
