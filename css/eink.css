@@ -1,6 +1,6 @@
 /* ==========================================================================
-   KoboInk OS — Feuille de style E-Ink pure (AppleWebKit/538.1 / Linux armv7l)
-   Cible : Kobo eReader 1080 x 1440 px (Portrait, DPR 1)
+   Ink OS — Feuille de style E-Ink pure (AppleWebKit/538.1 / Linux armv7l)
+   Cible : liseuse eReader 1080 x 1440 px (Portrait, DPR 1)
    Zéro animation, zéro transition, zéro ombre, zéro dégradé, zéro CSS Grid,
    zéro variable CSS, zéro gap flex. Uniquement Noir/Blanc/Gris contrastés.
    ========================================================================== */
@@ -117,7 +117,7 @@ body.night-mode .chess-light {
 }
 
 /* Conteneur principal WebOS : mise en page par flux block classique + barres fixes
-   (100 % compatible AppleWebKit/538.1 Kobo sans disparition de texte ni bug flexbox) */
+   (100 % compatible AppleWebKit/538.1 liseuse sans disparition de texte ni bug flexbox) */
 #os-shell {
   position: relative;
   width: 100%;
@@ -218,7 +218,7 @@ body.night-mode .topbar-stat {
   display: inline-block;
   vertical-align: middle;
   min-width: 64px;
-  min-height: 54px;
+  min-height: 60px;
   padding: 8px 12px;
   border: 2px solid #000000;
   background-color: #FFFFFF;
@@ -230,7 +230,7 @@ body.night-mode .topbar-stat {
 }
 
 /* ==========================================================================
-   ZONE D'APPLICATION CENTRALE (DÉFILEMENT NATIF KOBO SANS GLITCH E-INK)
+   ZONE D'APPLICATION CENTRALE (DÉFILEMENT NATIF E-INK SANS GLITCH E-INK)
    ========================================================================== */
 .app-viewport {
   display: block;

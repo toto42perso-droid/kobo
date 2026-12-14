@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KoboInk OS — Noyau Système & Gestionnaire d'Applications (ES5 STRICT)
+   Ink OS — Noyau Système & Gestionnaire d'Applications (ES5 STRICT)
    Compatible AppleWebKit/538.1 (Linux armv7l, E-Ink 1080x1440)
    ========================================================================== */
 
@@ -138,7 +138,7 @@
       .replace(/'/g, '&#39;');
   }
 
-  /* Force le rafraîchissement de rendu E-Ink sur AppleWebKit/538.1 Kobo */
+  /* Force le rafraîchissement de rendu E-Ink sur AppleWebKit/538.1 liseuse */
   function forceWebKitRepaint() {
     var shell = document.getElementById('os-shell');
     if (shell) {
@@ -197,7 +197,7 @@
     }
   }
 
-  /* Gestion tactile fiable sur Kobo E-Ink sans bloquer le focus ni le rendu texte */
+  /* Gestion tactile fiable sur liseuse E-Ink sans bloquer le focus ni le rendu texte */
   function bindTap(element, handler) {
     if (!element || typeof handler !== 'function') {
       return;
@@ -443,7 +443,7 @@
     openApp(osState.activeApp || 'home');
   }
 
-  window.KoboOS = {
+  window.InkOS = {
     registerApp: registerApp,
     getRegisteredApps: getRegisteredApps,
     openApp: openApp,

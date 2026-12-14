@@ -23,7 +23,7 @@
     if (!els.sysTable) {
       return;
     }
-    var stats = window.KoboOS.getStorageStats();
+    var stats = window.InkOS.getStorageStats();
     var screenStr = window.screen.width + ' × ' + window.screen.height +
       ' (Viewport : ' + window.innerWidth + ' × ' + window.innerHeight + ', DPR : ' + (window.devicePixelRatio || 1) + ')';
     var onlineStr = (typeof window.navigator.onLine === 'boolean')
@@ -44,11 +44,11 @@
     }
 
     els.sysTable.innerHTML =
-      '<tr><th>Plateforme</th><td>' + window.KoboOS.escapeHtml(window.navigator.platform || 'Linux armv7l') + '</td></tr>' +
-      '<tr><th>Navigateur (UA)</th><td style="font-size:16px;font-family:monospace;">' + window.KoboOS.escapeHtml(window.navigator.userAgent || '') + '</td></tr>' +
-      '<tr><th>Écran E-Ink</th><td>' + window.KoboOS.escapeHtml(screenStr) + '</td></tr>' +
-      '<tr><th>État Réseau</th><td>' + window.KoboOS.escapeHtml(onlineStr) + '</td></tr>' +
-      '<tr><th>Gamepad API</th><td>' + window.KoboOS.escapeHtml(gamepadInfo) + '</td></tr>' +
+      '<tr><th>Plateforme</th><td>' + window.InkOS.escapeHtml(window.navigator.platform || 'Linux armv7l') + '</td></tr>' +
+      '<tr><th>Navigateur (UA)</th><td style="font-size:16px;font-family:monospace;">' + window.InkOS.escapeHtml(window.navigator.userAgent || '') + '</td></tr>' +
+      '<tr><th>Écran E-Ink</th><td>' + window.InkOS.escapeHtml(screenStr) + '</td></tr>' +
+      '<tr><th>État Réseau</th><td>' + window.InkOS.escapeHtml(onlineStr) + '</td></tr>' +
+      '<tr><th>Gamepad API</th><td>' + window.InkOS.escapeHtml(gamepadInfo) + '</td></tr>' +
       '<tr><th>Notifications</th><td>' + (('Notification' in window) ? ('Disponible (' + window.Notification.permission + ')') : 'Non supporté') + '</td></tr>';
 
     els.storageLabel.innerHTML =
@@ -71,7 +71,7 @@
           (c.altitude !== null ? ' · Alt : ' + round2(c.altitude) + ' m' : '');
       },
       function (err) {
-        els.geoCell.innerHTML = 'Erreur Geolocation (' + err.code + ') : ' + window.KoboOS.escapeHtml(err.message || 'Accès refusé ou indisponible');
+        els.geoCell.innerHTML = 'Erreur Geolocation (' + err.code + ') : ' + window.InkOS.escapeHtml(err.message || 'Accès refusé ou indisponible');
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
     );
@@ -157,14 +157,14 @@
     els.motionCell = document.getElementById('sens-motion-cell');
     els.sysTable = document.getElementById('sens-sys-table');
 
-    window.KoboOS.bindTap(document.getElementById('sens-btn-refresh'), refreshSystemMetrics);
-    window.KoboOS.bindTap(document.getElementById('sens-btn-geo'), requestGeolocation);
+    window.InkOS.bindTap(document.getElementById('sens-btn-refresh'), refreshSystemMetrics);
+    window.InkOS.bindTap(document.getElementById('sens-btn-geo'), requestGeolocation);
 
     bindMotionAndOrientation();
     refreshSystemMetrics();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'sensors',
     title: 'Capteurs & Système',
     shortTitle: 'Système',

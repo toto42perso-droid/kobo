@@ -27,7 +27,7 @@
   }
 
   function loadNotesState() {
-    var saved = window.KoboOS.loadJson('notes_state', null);
+    var saved = window.InkOS.loadJson('notes_state', null);
     if (saved && saved.notes && saved.notes.length > 0) {
       state.notes = saved.notes;
       state.activeId = saved.activeId || state.notes[0].id;
@@ -36,7 +36,7 @@
       state.notes = [{
         id: firstId,
         title: 'Première note',
-        body: 'Vos notes sont sauvegardées instantanément dans la mémoire locale de votre Kobo à chaque frappe.',
+        body: 'Vos notes sont sauvegardées instantanément dans la mémoire locale de votre liseuse à chaque frappe.',
         updatedAt: formatStamp()
       }];
       state.activeId = firstId;
@@ -45,7 +45,7 @@
   }
 
   function saveNotesState() {
-    window.KoboOS.saveJson('notes_state', state);
+    window.InkOS.saveJson('notes_state', state);
   }
 
   function findActiveNote() {
@@ -71,9 +71,9 @@
         btn.className = (note.id === state.activeId) ? 'note-item active' : 'note-item';
         var title = note.title || 'Sans titre';
         btn.innerHTML =
-          '<strong>' + window.KoboOS.escapeHtml(title) + '</strong><br>' +
-          '<span style="font-size:14px;">' + window.KoboOS.escapeHtml(note.updatedAt || '') + '</span>';
-        window.KoboOS.bindTap(btn, function () {
+          '<strong>' + window.InkOS.escapeHtml(title) + '</strong><br>' +
+          '<span style="font-size:14px;">' + window.InkOS.escapeHtml(note.updatedAt || '') + '</span>';
+        window.InkOS.bindTap(btn, function () {
           state.activeId = note.id;
           saveNotesState();
           renderAll();
@@ -174,8 +174,8 @@
     els.bodyInput = document.getElementById('notes-body-input');
     els.meta = document.getElementById('notes-meta');
 
-    window.KoboOS.bindTap(document.getElementById('notes-btn-new'), createNewNote);
-    window.KoboOS.bindTap(document.getElementById('notes-btn-delete'), deleteCurrentNote);
+    window.InkOS.bindTap(document.getElementById('notes-btn-new'), createNewNote);
+    window.InkOS.bindTap(document.getElementById('notes-btn-delete'), deleteCurrentNote);
 
     els.titleInput.addEventListener('input', onEditorInput, false);
     els.titleInput.addEventListener('keyup', onEditorInput, false);
@@ -185,7 +185,7 @@
     renderAll();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'notes',
     title: 'Bloc-notes Rapide',
     shortTitle: 'Notes',

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Application 0 : Bureau & Lanceur d'Applications KoboInk — ES5 STRICT
+   Application 0 : Bureau & Lanceur d'Applications Ink — ES5 STRICT
    Affiche toutes les applications du WebOS sous forme de grandes tuiles E-Ink.
    ========================================================================== */
 
@@ -13,8 +13,8 @@
     reader: 'E-books TXT, MD, HTML paginés sans scroll',
     wiki: 'Encyclopédie Wikipédia FR hors-pub',
     weather: 'Météo temps réel & prévisions 5 jours',
-    rss: 'Flux d\'actualités RSS & Atom sans images',
-    ai: 'Chat IA OpenAI / Ollama via XHR',
+    rss: 'Les dernières actualités Frandroid',
+    ai: 'Mode IA Google & API Gemini',
     notes: 'Bloc-notes instantané multi-pages',
     todo: 'Liste de tâches & projets persistants',
     calc: 'Calculatrice & convertisseur d\'unités',
@@ -33,7 +33,7 @@
       return;
     }
     gridEl.innerHTML = '';
-    var apps = window.KoboOS.getRegisteredApps();
+    var apps = window.InkOS.getRegisteredApps();
     var i;
     for (i = 0; i < apps.length; i++) {
       if (apps[i].id === 'home') {
@@ -46,10 +46,10 @@
         var desc = app.desc || DESCRIPTIONS[app.id] || 'Application E-Ink ES5';
         tile.innerHTML =
           '<span class="launcher-tile-icon">' + app.icon + '</span>' +
-          '<span class="launcher-tile-title">' + window.KoboOS.escapeHtml(app.title) + '</span>' +
-          '<span class="launcher-tile-desc">' + window.KoboOS.escapeHtml(desc) + '</span>';
-        window.KoboOS.bindTap(tile, function () {
-          window.KoboOS.openApp(app.id);
+          '<span class="launcher-tile-title">' + window.InkOS.escapeHtml(app.title) + '</span>' +
+          '<span class="launcher-tile-desc">' + window.InkOS.escapeHtml(desc) + '</span>';
+        window.InkOS.bindTap(tile, function () {
+          window.InkOS.openApp(app.id);
         });
         gridEl.appendChild(tile);
       })(apps[i]);
@@ -59,14 +59,14 @@
   function initHome(container) {
     container.innerHTML =
       '<div>' +
-        '<div class="status-strip">Bienvenue sur KoboInk WebOS — Touchez une application ci-dessous (16 outils E-Ink intégrés)</div>' +
+        '<div class="status-strip">Bienvenue sur Ink WebOS — Touchez une application ci-dessous (17 applications intégrées)</div>' +
         '<div class="launcher-grid" id="home-launcher-grid"></div>' +
       '</div>';
     gridEl = document.getElementById('home-launcher-grid');
     renderLauncher();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'home',
     title: 'Accueil — Toutes les Applications',
     shortTitle: 'Apps',

@@ -15,7 +15,7 @@
   var els = {};
 
   function loadCalcState() {
-    var saved = window.KoboOS.loadJson('calc_state', null);
+    var saved = window.InkOS.loadJson('calc_state', null);
     if (saved && typeof saved === 'object') {
       state.expr = saved.expr || '';
       state.history = saved.history || [];
@@ -23,7 +23,7 @@
   }
 
   function saveCalcState() {
-    window.KoboOS.saveJson('calc_state', state);
+    window.InkOS.saveJson('calc_state', state);
   }
 
   /* Évaluateur Shunting-Yard sûr en ES5 pur (+, -, *, /, %, parenthèses) */
@@ -112,7 +112,7 @@
   }
 
   function renderCalc() {
-    els.display.innerHTML = window.KoboOS.escapeHtml(state.expr || '0');
+    els.display.innerHTML = window.InkOS.escapeHtml(state.expr || '0');
     if (state.history.length === 0) {
       els.history.innerHTML = '<span class="muted">(Aucun calcul dans l\'historique)</span>';
     } else {
@@ -120,7 +120,7 @@
       var i;
       for (i = 0; i < state.history.length; i++) {
         html += '<div style="padding:4px 0;border-bottom:1px solid #CCCCCC;font-family:monospace;">' +
-          window.KoboOS.escapeHtml(state.history[i]) + '</div>';
+          window.InkOS.escapeHtml(state.history[i]) + '</div>';
       }
       els.history.innerHTML = html;
     }
@@ -180,7 +180,7 @@
     } else if (mode === 'mo_go') {
       out = val + ' Mo = ' + (Math.round((val / 1024) * 10000) / 10000) + ' Go';
     }
-    els.convResult.innerHTML = window.KoboOS.escapeHtml(out);
+    els.convResult.innerHTML = window.InkOS.escapeHtml(out);
   }
 
   function initCalc(container) {
@@ -262,17 +262,17 @@
     var i;
     for (i = 0; i < buttons.length; i++) {
       (function (btn) {
-        window.KoboOS.bindTap(btn, function () {
+        window.InkOS.bindTap(btn, function () {
           onKeyPress(btn.getAttribute('data-key'));
         });
       })(buttons[i]);
     }
 
-    window.KoboOS.bindTap(document.getElementById('calc-btn-convert'), runConversion);
+    window.InkOS.bindTap(document.getElementById('calc-btn-convert'), runConversion);
     els.convInput.addEventListener('keyup', runConversion, false);
     els.convType.addEventListener('change', runConversion, false);
 
-    window.KoboOS.bindTap(document.getElementById('calc-btn-clear-hist'), function () {
+    window.InkOS.bindTap(document.getElementById('calc-btn-clear-hist'), function () {
       state.history = [];
       saveCalcState();
       renderCalc();
@@ -282,7 +282,7 @@
     runConversion();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'calc',
     title: 'Calculatrice & Convertisseur',
     shortTitle: 'Calc',

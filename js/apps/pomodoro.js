@@ -1,6 +1,6 @@
 /* ==========================================================================
    Application : Minuteur Pomodoro, Chronomètre & Horloge Géante — ES5 STRICT
-   Rafraîchissement économe en énergie (1 Hz), idéal sur bureau E-Ink Kobo.
+   Rafraîchissement économe en énergie (1 Hz), idéal sur bureau E-Ink liseuse.
    ========================================================================== */
 
 (function (window, document) {
@@ -54,7 +54,7 @@
       } else {
         sessionsDone += 1;
         stopLoop();
-        window.KoboOS.refreshEinkScreen();
+        window.InkOS.refreshEinkScreen();
         els.status.innerHTML = 'SESSION TERMINÉE ! Bravo (' + sessionsDone + ' session(s)).';
       }
     }, 1000);
@@ -95,28 +95,28 @@
     els.display = document.getElementById('pomo-display');
     els.dateLine = document.getElementById('pomo-date-line');
 
-    window.KoboOS.bindTap(document.getElementById('pomo-btn-start'), startLoop);
-    window.KoboOS.bindTap(document.getElementById('pomo-btn-pause'), stopLoop);
-    window.KoboOS.bindTap(document.getElementById('pomo-btn-reset'), function () {
+    window.InkOS.bindTap(document.getElementById('pomo-btn-start'), startLoop);
+    window.InkOS.bindTap(document.getElementById('pomo-btn-pause'), stopLoop);
+    window.InkOS.bindTap(document.getElementById('pomo-btn-reset'), function () {
       setPreset(25, 'Focus 25 min');
     });
-    window.KoboOS.bindTap(document.getElementById('pomo-25'), function () {
+    window.InkOS.bindTap(document.getElementById('pomo-25'), function () {
       setPreset(25, 'Focus 25 min');
     });
-    window.KoboOS.bindTap(document.getElementById('pomo-50'), function () {
+    window.InkOS.bindTap(document.getElementById('pomo-50'), function () {
       setPreset(50, 'Lecture profonde 50 min');
     });
-    window.KoboOS.bindTap(document.getElementById('pomo-5'), function () {
+    window.InkOS.bindTap(document.getElementById('pomo-5'), function () {
       setPreset(5, 'Pause courte 5 min');
     });
-    window.KoboOS.bindTap(document.getElementById('pomo-15'), function () {
+    window.InkOS.bindTap(document.getElementById('pomo-15'), function () {
       setPreset(15, 'Pause longue 15 min');
     });
 
     renderClock();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'pomodoro',
     title: 'Horloge & Pomodoro E-Ink',
     shortTitle: 'Pomodoro',

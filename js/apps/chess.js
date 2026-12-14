@@ -550,11 +550,11 @@
   }
 
   function saveChessState() {
-    window.KoboOS.saveJson('chess_state', game);
+    window.InkOS.saveJson('chess_state', game);
   }
 
   function loadChessState() {
-    var saved = window.KoboOS.loadJson('chess_state', null);
+    var saved = window.InkOS.loadJson('chess_state', null);
     if (saved && saved.board && saved.board.length === 64) {
       game = saved;
     } else {
@@ -708,14 +708,14 @@
       }
     }
 
-    els.status.innerHTML = window.KoboOS.escapeHtml(game.statusText);
+    els.status.innerHTML = window.InkOS.escapeHtml(game.statusText);
     var modeDesc = (game.mode === 'ai')
       ? ('Contre IA (Minimax prof. ' + game.aiDepth + ')')
       : '2 Joueurs sur cet écran';
     els.modeInfo.innerHTML = modeDesc + ' · Coups joués : ' + game.moveHistory.length;
 
     var tail = game.moveHistory.slice(Math.max(0, game.moveHistory.length - 14)).join('  ');
-    els.history.innerHTML = tail ? window.KoboOS.escapeHtml(tail) : '(Aucun coup joué)';
+    els.history.innerHTML = tail ? window.InkOS.escapeHtml(tail) : '(Aucun coup joué)';
   }
 
   function initChess(container) {
@@ -761,7 +761,7 @@
         (function (sqIndex) {
           var cellEl = document.createElement('div');
           cellEl.className = 'chess-cell';
-          window.KoboOS.bindTap(cellEl, function () {
+          window.InkOS.bindTap(cellEl, function () {
             onSquareTap(sqIndex);
           });
           rowEl.appendChild(cellEl);
@@ -775,7 +775,7 @@
     var i;
     for (i = 0; i < promoBtns.length; i++) {
       (function (btn) {
-        window.KoboOS.bindTap(btn, function () {
+        window.InkOS.bindTap(btn, function () {
           var wanted = btn.getAttribute('data-promo');
           if (!pendingPromotionMoves) {
             return;
@@ -791,7 +791,7 @@
       })(promoBtns[i]);
     }
 
-    window.KoboOS.bindTap(document.getElementById('chess-btn-new-ai2'), function () {
+    window.InkOS.bindTap(document.getElementById('chess-btn-new-ai2'), function () {
       game = createInitialGame('ai', 2);
       selectedSq = -1;
       legalMovesForSelected = [];
@@ -799,7 +799,7 @@
       renderBoard();
     });
 
-    window.KoboOS.bindTap(document.getElementById('chess-btn-new-ai3'), function () {
+    window.InkOS.bindTap(document.getElementById('chess-btn-new-ai3'), function () {
       game = createInitialGame('ai', 3);
       selectedSq = -1;
       legalMovesForSelected = [];
@@ -807,7 +807,7 @@
       renderBoard();
     });
 
-    window.KoboOS.bindTap(document.getElementById('chess-btn-new-2p'), function () {
+    window.InkOS.bindTap(document.getElementById('chess-btn-new-2p'), function () {
       game = createInitialGame('2p', 2);
       selectedSq = -1;
       legalMovesForSelected = [];
@@ -819,7 +819,7 @@
     renderBoard();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'chess',
     title: 'Échecs E-Ink',
     shortTitle: 'Échecs',

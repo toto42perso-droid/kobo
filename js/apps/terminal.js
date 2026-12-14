@@ -16,13 +16,13 @@
   var els = {};
 
   function loadWsState() {
-    var saved = window.KoboOS.loadJson('ws_state', null);
+    var saved = window.InkOS.loadJson('ws_state', null);
     if (saved && typeof saved === 'object') {
       state.wsUrl = saved.wsUrl || state.wsUrl;
       state.logs = saved.logs || [];
     }
     if (state.logs.length === 0) {
-      state.logs.push('[KoboInk Shell] Terminal prêt. Tapez /help pour voir les commandes locales ou connectez-vous à un serveur WebSocket.');
+      state.logs.push('[Ink Shell] Terminal prêt. Tapez /help pour voir les commandes locales ou connectez-vous à un serveur WebSocket.');
     }
   }
 
@@ -30,7 +30,7 @@
     if (state.logs.length > 80) {
       state.logs = state.logs.slice(state.logs.length - 80);
     }
-    window.KoboOS.saveJson('ws_state', state);
+    window.InkOS.saveJson('ws_state', state);
   }
 
   function appendLog(line) {
@@ -47,7 +47,7 @@
     if (!els.logBox) {
       return;
     }
-    els.logBox.innerHTML = window.KoboOS.escapeHtml(state.logs.join('\n'));
+    els.logBox.innerHTML = window.InkOS.escapeHtml(state.logs.join('\n'));
     els.logBox.scrollTop = els.logBox.scrollHeight;
   }
 
@@ -56,7 +56,7 @@
       return;
     }
     if (socket && socket.readyState === 1) {
-      els.status.innerHTML = 'ÉTAT : CONNECTÉ à ' + window.KoboOS.escapeHtml(state.wsUrl);
+      els.status.innerHTML = 'ÉTAT : CONNECTÉ à ' + window.InkOS.escapeHtml(state.wsUrl);
     } else if (socket && socket.readyState === 0) {
       els.status.innerHTML = 'ÉTAT : CONNEXION EN COURS...';
     } else {
@@ -118,7 +118,7 @@
 
     if (cmd === '/help' || cmd === 'help') {
       appendLog(
-        'Commandes locales KoboInk :\n' +
+        'Commandes locales Ink :\n' +
         '  /help        : Afficher cette aide\n' +
         '  /status      : État matériel, écran & mémoire localStorage\n' +
         '  /ls          : Lister les clés stockées dans localStorage\n' +
@@ -129,9 +129,9 @@
         '  /clear       : Vider le terminal'
       );
     } else if (cmd === '/status' || cmd === 'uname') {
-      var st = window.KoboOS.getStorageStats();
+      var st = window.InkOS.getStorageStats();
       appendLog(
-        'Système : KoboInk WebOS ES5\n' +
+        'Système : Ink WebOS ES5\n' +
         '  UA      : ' + window.navigator.userAgent + '\n' +
         '  Écran   : ' + window.innerWidth + 'x' + window.innerHeight + ' (cible 1080x1440)\n' +
         '  Stockage: ' + st.kb + ' Ko (' + st.keys + ' clés)'
@@ -150,12 +150,12 @@
     } else if (cmd === '/echo') {
       appendLog(arg);
     } else if (cmd === '/refresh') {
-      window.KoboOS.refreshEinkScreen();
+      window.InkOS.refreshEinkScreen();
       appendLog('Flash anti-ghosting exécuté.');
     } else if (cmd === '/open') {
       if (arg) {
         appendLog('Ouverture de l\'application : ' + arg);
-        window.KoboOS.openApp(arg);
+        window.InkOS.openApp(arg);
       } else {
         appendLog('Usage : /open reader|ai|chess|notes|calc|rss|sensors|settings');
       }
@@ -201,7 +201,7 @@
       '<div>' +
         '<div class="panel">' +
           '<label class="field-label" style="margin-top:0;">Serveur WebSocket (ws:// ou wss://) :</label>' +
-          '<input type="text" id="ws-url-input" value="' + window.KoboOS.escapeHtml(state.wsUrl) + '">' +
+          '<input type="text" id="ws-url-input" value="' + window.InkOS.escapeHtml(state.wsUrl) + '">' +
           '<div class="toolbar" style="margin-top:8px;margin-bottom:0;">' +
             '<button type="button" class="btn btn-primary" id="ws-btn-connect">Connecter WS</button>' +
             '<button type="button" class="btn" id="ws-btn-disconnect">Déconnecter</button>' +
@@ -222,15 +222,15 @@
     els.logBox = document.getElementById('ws-log-box');
     els.cmdInput = document.getElementById('ws-cmd-input');
 
-    window.KoboOS.bindTap(document.getElementById('ws-btn-connect'), connectSocket);
-    window.KoboOS.bindTap(document.getElementById('ws-btn-disconnect'), disconnectSocket);
-    window.KoboOS.bindTap(document.getElementById('ws-btn-help'), function () {
+    window.InkOS.bindTap(document.getElementById('ws-btn-connect'), connectSocket);
+    window.InkOS.bindTap(document.getElementById('ws-btn-disconnect'), disconnectSocket);
+    window.InkOS.bindTap(document.getElementById('ws-btn-help'), function () {
       executeLocalCommand('/help');
     });
-    window.KoboOS.bindTap(document.getElementById('ws-btn-clear'), function () {
+    window.InkOS.bindTap(document.getElementById('ws-btn-clear'), function () {
       executeLocalCommand('/clear');
     });
-    window.KoboOS.bindTap(document.getElementById('ws-btn-send'), sendOrRun);
+    window.InkOS.bindTap(document.getElementById('ws-btn-send'), sendOrRun);
 
     els.cmdInput.addEventListener('keydown', function (evt) {
       var code = evt.keyCode || evt.which;
@@ -244,7 +244,7 @@
     renderLogs();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'terminal',
     title: 'Terminal & WebSocket',
     shortTitle: 'Term',

@@ -7,11 +7,11 @@
 (function (window, document) {
   'use strict';
 
-  var SAMPLE_BOOK_TITLE = 'Guide de bienvenue — KoboInk OS';
+  var SAMPLE_BOOK_TITLE = 'Guide de bienvenue — Ink OS';
   var SAMPLE_BOOK_FORMAT = 'md';
   var SAMPLE_BOOK_CONTENT =
-    '# Bienvenue sur KoboInk OS\n\n' +
-    'Ce WebOS ultra-léger est conçu spécifiquement pour votre liseuse **Kobo eReader** équipée d\'un écran à encre électronique **1080 × 1440 px** et du moteur **AppleWebKit/538.1**.\n\n' +
+    '# Bienvenue sur Ink OS\n\n' +
+    'Ce WebOS ultra-léger est conçu spécifiquement pour votre **liseuse** équipée d\'un écran à encre électronique **1080 × 1440 px** et du moteur **AppleWebKit/538.1**.\n\n' +
     '## Navigation sans défilement\n\n' +
     'Pour préserver la lisibilité E-Ink et éviter tout effet de rémanence (ghosting), ce lecteur découpe automatiquement vos textes en pages fixes adaptées à la hauteur exacte de l\'écran.\n\n' +
     '- **Tapotez à droite** de la page (ou sur le bouton Suivant) pour avancer.\n' +
@@ -39,7 +39,7 @@
   var els = {};
 
   function loadReaderState() {
-    var saved = window.KoboOS.loadJson('reader_state', null);
+    var saved = window.InkOS.loadJson('reader_state', null);
     if (saved && typeof saved === 'object') {
       state.title = saved.title || SAMPLE_BOOK_TITLE;
       state.format = saved.format || SAMPLE_BOOK_FORMAT;
@@ -53,7 +53,7 @@
 
   function saveReaderState() {
     state.bookmarks[state.title] = state.currentPage;
-    window.KoboOS.saveJson('reader_state', state);
+    window.InkOS.saveJson('reader_state', state);
   }
 
   function stripHtmlToBlocks(html) {
@@ -91,7 +91,7 @@
 
     function flushParagraph() {
       if (buffer.length > 0) {
-        var joined = window.KoboOS.escapeHtml(buffer.join(' '));
+        var joined = window.InkOS.escapeHtml(buffer.join(' '));
         blocks.push('<p style="margin:0 0 0.75em 0;">' + formatInlineMarkdown(joined) + '</p>');
         buffer = [];
       }
@@ -104,22 +104,22 @@
         flushParagraph();
       } else if (trimmed.indexOf('### ') === 0) {
         flushParagraph();
-        blocks.push('<h3 style="margin:0.4em 0 0.4em 0;">' + formatInlineMarkdown(window.KoboOS.escapeHtml(trimmed.substring(4))) + '</h3>');
+        blocks.push('<h3 style="margin:0.4em 0 0.4em 0;">' + formatInlineMarkdown(window.InkOS.escapeHtml(trimmed.substring(4))) + '</h3>');
       } else if (trimmed.indexOf('## ') === 0) {
         flushParagraph();
-        blocks.push('<h2 style="margin:0.45em 0 0.45em 0;border-bottom:2px solid #000000;padding-bottom:4px;">' + formatInlineMarkdown(window.KoboOS.escapeHtml(trimmed.substring(3))) + '</h2>');
+        blocks.push('<h2 style="margin:0.45em 0 0.45em 0;border-bottom:2px solid #000000;padding-bottom:4px;">' + formatInlineMarkdown(window.InkOS.escapeHtml(trimmed.substring(3))) + '</h2>');
       } else if (trimmed.indexOf('# ') === 0) {
         flushParagraph();
-        blocks.push('<h1 style="margin:0.3em 0 0.5em 0;">' + formatInlineMarkdown(window.KoboOS.escapeHtml(trimmed.substring(2))) + '</h1>');
+        blocks.push('<h1 style="margin:0.3em 0 0.5em 0;">' + formatInlineMarkdown(window.InkOS.escapeHtml(trimmed.substring(2))) + '</h1>');
       } else if (trimmed.indexOf('- ') === 0 || trimmed.indexOf('* ') === 0) {
         flushParagraph();
-        blocks.push('<p style="margin:0 0 0.45em 0.8em;">• ' + formatInlineMarkdown(window.KoboOS.escapeHtml(trimmed.substring(2))) + '</p>');
+        blocks.push('<p style="margin:0 0 0.45em 0.8em;">• ' + formatInlineMarkdown(window.InkOS.escapeHtml(trimmed.substring(2))) + '</p>');
       } else if (/^\d+\.\s+/.test(trimmed)) {
         flushParagraph();
-        blocks.push('<p style="margin:0 0 0.45em 0.8em;">' + formatInlineMarkdown(window.KoboOS.escapeHtml(trimmed)) + '</p>');
+        blocks.push('<p style="margin:0 0 0.45em 0.8em;">' + formatInlineMarkdown(window.InkOS.escapeHtml(trimmed)) + '</p>');
       } else if (trimmed.indexOf('> ') === 0) {
         flushParagraph();
-        blocks.push('<blockquote style="margin:0 0 0.75em 0;padding-left:14px;border-left:4px solid #000000;">' + formatInlineMarkdown(window.KoboOS.escapeHtml(trimmed.substring(2))) + '</blockquote>');
+        blocks.push('<blockquote style="margin:0 0 0.75em 0;padding-left:14px;border-left:4px solid #000000;">' + formatInlineMarkdown(window.InkOS.escapeHtml(trimmed.substring(2))) + '</blockquote>');
       } else {
         buffer.push(trimmed);
       }
@@ -137,7 +137,7 @@
     for (i = 0; i < rawParas.length; i++) {
       p = rawParas[i].replace(/^\s+|\s+$/g, '');
       if (p) {
-        blocks.push('<p style="margin:0 0 0.75em 0;">' + window.KoboOS.escapeHtml(p).replace(/\n/g, '<br>') + '</p>');
+        blocks.push('<p style="margin:0 0 0.75em 0;">' + window.InkOS.escapeHtml(p).replace(/\n/g, '<br>') + '</p>');
       }
     }
     return blocks;
@@ -154,14 +154,14 @@
     var i;
     for (i = 0; i < words.length; i++) {
       if ((cur.length + words[i].length + 1) > maxChars && cur.length > 0) {
-        chunks.push('<p style="margin:0 0 0.75em 0;">' + window.KoboOS.escapeHtml(cur) + '</p>');
+        chunks.push('<p style="margin:0 0 0.75em 0;">' + window.InkOS.escapeHtml(cur) + '</p>');
         cur = words[i];
       } else {
         cur = cur ? (cur + ' ' + words[i]) : words[i];
       }
     }
     if (cur) {
-      chunks.push('<p style="margin:0 0 0.75em 0;">' + window.KoboOS.escapeHtml(cur) + '</p>');
+      chunks.push('<p style="margin:0 0 0.75em 0;">' + window.InkOS.escapeHtml(cur) + '</p>');
     }
     return chunks;
   }
@@ -271,7 +271,7 @@
       return;
     }
     els.pageContent.innerHTML = pages[state.currentPage] || '';
-    els.titleLabel.innerHTML = window.KoboOS.escapeHtml(state.title);
+    els.titleLabel.innerHTML = window.InkOS.escapeHtml(state.title);
     var total = pages.length;
     var curr = state.currentPage + 1;
     var pct = Math.round((curr / total) * 100);
@@ -399,38 +399,38 @@
     els.pasteFormat = document.getElementById('reader-paste-format');
     els.pasteArea = document.getElementById('reader-paste-area');
 
-    window.KoboOS.bindTap(document.getElementById('reader-btn-drawer'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-btn-drawer'), function () {
       toggleDrawer();
     });
-    window.KoboOS.bindTap(document.getElementById('reader-btn-close-drawer'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-btn-close-drawer'), function () {
       toggleDrawer(false);
     });
-    window.KoboOS.bindTap(document.getElementById('reader-tap-left'), goPrevPage);
-    window.KoboOS.bindTap(document.getElementById('reader-tap-right'), goNextPage);
-    window.KoboOS.bindTap(document.getElementById('reader-btn-prev'), goPrevPage);
-    window.KoboOS.bindTap(document.getElementById('reader-btn-next'), goNextPage);
+    window.InkOS.bindTap(document.getElementById('reader-tap-left'), goPrevPage);
+    window.InkOS.bindTap(document.getElementById('reader-tap-right'), goNextPage);
+    window.InkOS.bindTap(document.getElementById('reader-btn-prev'), goPrevPage);
+    window.InkOS.bindTap(document.getElementById('reader-btn-next'), goNextPage);
 
-    window.KoboOS.bindTap(document.getElementById('reader-font-minus'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-font-minus'), function () {
       state.fontSizePx = Math.max(16, state.fontSizePx - 2);
       saveReaderState();
       els.settingsSummary.innerHTML = 'Police ' + state.fontSizePx + 'px · Marge ' + state.marginPx + 'px';
     });
-    window.KoboOS.bindTap(document.getElementById('reader-font-plus'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-font-plus'), function () {
       state.fontSizePx = Math.min(44, state.fontSizePx + 2);
       saveReaderState();
       els.settingsSummary.innerHTML = 'Police ' + state.fontSizePx + 'px · Marge ' + state.marginPx + 'px';
     });
-    window.KoboOS.bindTap(document.getElementById('reader-margin-minus'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-margin-minus'), function () {
       state.marginPx = Math.max(12, state.marginPx - 8);
       saveReaderState();
       els.settingsSummary.innerHTML = 'Police ' + state.fontSizePx + 'px · Marge ' + state.marginPx + 'px';
     });
-    window.KoboOS.bindTap(document.getElementById('reader-margin-plus'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-margin-plus'), function () {
       state.marginPx = Math.min(96, state.marginPx + 8);
       saveReaderState();
       els.settingsSummary.innerHTML = 'Police ' + state.fontSizePx + 'px · Marge ' + state.marginPx + 'px';
     });
-    window.KoboOS.bindTap(document.getElementById('reader-load-sample'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-load-sample'), function () {
       loadNewBook(SAMPLE_BOOK_TITLE, SAMPLE_BOOK_CONTENT, SAMPLE_BOOK_FORMAT);
     });
 
@@ -451,7 +451,7 @@
       reader.readAsText(file, 'UTF-8');
     }, false);
 
-    window.KoboOS.bindTap(document.getElementById('reader-btn-load-paste'), function () {
+    window.InkOS.bindTap(document.getElementById('reader-btn-load-paste'), function () {
       var text = els.pasteArea.value;
       if (!text || !text.replace(/\s+/g, '')) {
         return;
@@ -462,7 +462,7 @@
     });
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'reader',
     title: 'Lecteur E-Book',
     shortTitle: 'Lire',

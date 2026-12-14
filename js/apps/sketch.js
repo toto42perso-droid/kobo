@@ -24,14 +24,14 @@
   function saveSketch() {
     if (!canvas) { return; }
     try {
-      window.KoboOS.setItem('sketch_png', canvas.toDataURL('image/png'));
+      window.InkOS.setItem('sketch_png', canvas.toDataURL('image/png'));
     } catch (e) {}
   }
 
   function loadSketch() {
     if (!ctx || !canvas) { return; }
     clearCanvasWhite();
-    var dataUrl = window.KoboOS.getItem('sketch_png');
+    var dataUrl = window.InkOS.getItem('sketch_png');
     if (dataUrl) {
       var img = new window.Image();
       img.onload = function () {
@@ -122,22 +122,22 @@
       btnEraser.className = eraser ? 'btn btn-active' : 'btn';
     }
 
-    window.KoboOS.bindTap(btnThin, function () {
+    window.InkOS.bindTap(btnThin, function () {
       eraser = false;
       strokeSize = 3;
       updateToolButtons();
     });
-    window.KoboOS.bindTap(btnBold, function () {
+    window.InkOS.bindTap(btnBold, function () {
       eraser = false;
       strokeSize = 9;
       updateToolButtons();
     });
-    window.KoboOS.bindTap(btnEraser, function () {
+    window.InkOS.bindTap(btnEraser, function () {
       eraser = true;
       strokeSize = 24;
       updateToolButtons();
     });
-    window.KoboOS.bindTap(document.getElementById('sk-clear'), function () {
+    window.InkOS.bindTap(document.getElementById('sk-clear'), function () {
       clearCanvasWhite();
       saveSketch();
     });
@@ -152,7 +152,7 @@
     loadSketch();
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'sketch',
     title: 'Carnet de Croquis E-Ink',
     shortTitle: 'Croquis',

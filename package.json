@@ -1,0 +1,13 @@
+{
+  "name": "ink-webos",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "check:es5": "es-check es5 'js/**/*.js'"
+  },
+  "devDependencies": {
+    "es-check": "9.5.0",
+    "jsdom": "22.1.0"
+  }
+}

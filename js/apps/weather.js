@@ -15,6 +15,8 @@
   };
 
   var els = {};
+  var forecastXhr = null;
+  var geocodeXhr = null;
 
   var WMO_CODES = {
     0: '☀ Ciel dégagé',
@@ -39,7 +41,7 @@
   };
 
   function loadWeatherState() {
-    var saved = window.KoboOS.loadJson('weather_state', null);
+    var saved = window.InkOS.loadJson('weather_state', null);
     if (saved && typeof saved === 'object') {
       state.city = saved.city || state.city;
       state.lat = (typeof saved.lat === 'number') ? saved.lat : state.lat;
@@ -49,7 +51,7 @@
   }
 
   function saveWeatherState() {
-    window.KoboOS.saveJson('weather_state', state);
+    window.InkOS.saveJson('weather_state', state);
   }
 
   function describeCode(code) {
@@ -57,20 +59,23 @@
   }
 
   function fetchForecast(cityLabel, lat, lon) {
-    els.status.innerHTML = 'Récupération météo Open-Meteo pour ' + window.KoboOS.escapeHtml(cityLabel) + ' ...';
+    if (forecastXhr) { forecastXhr.abort(); }
+    els.status.innerHTML = 'Récupération météo Open-Meteo pour ' + window.InkOS.escapeHtml(cityLabel) + ' ...';
     var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) +
       '&longitude=' + encodeURIComponent(lon) +
       '&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=5';
 
     var xhr = new window.XMLHttpRequest();
-    xhr.open('GET', url, true);
+    forecastXhr = xhr;
+    xhr.open('GET', url + '&_=' + new Date().getTime(), true);
     xhr.timeout = 18000;
     xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4) { return; }
+      if (xhr.readyState !== 4 || forecastXhr !== xhr) { return; }
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           var data = JSON.parse(xhr.responseText);
-          var cw = data.current_weather || {};
+          if (!data.current_weather || !data.daily || !data.daily.time) { throw new Error('Bulletin incomplet'); }
+          var cw = data.current_weather;
           var daily = data.daily || {};
           var rows = '';
           var i;
@@ -78,8 +83,8 @@
             for (i = 0; i < daily.time.length; i++) {
               rows +=
                 '<tr>' +
-                  '<td><strong>' + window.KoboOS.escapeHtml(daily.time[i]) + '</strong></td>' +
-                  '<td>' + window.KoboOS.escapeHtml(describeCode(daily.weathercode[i])) + '</td>' +
+                  '<td><strong>' + window.InkOS.escapeHtml(daily.time[i]) + '</strong></td>' +
+                  '<td>' + window.InkOS.escapeHtml(describeCode(daily.weathercode[i])) + '</td>' +
                   '<td>' + daily.temperature_2m_min[i] + ' °C / <strong>' + daily.temperature_2m_max[i] + ' °C</strong></td>' +
                   '<td>' + daily.precipitation_sum[i] + ' mm</td>' +
                 '</tr>';
@@ -88,9 +93,9 @@
 
           var reportHtml =
             '<div class="panel">' +
-              '<div class="panel-header"><span>Actuellement à ' + window.KoboOS.escapeHtml(cityLabel) + '</span></div>' +
+              '<div class="panel-header"><span>Actuellement à ' + window.InkOS.escapeHtml(cityLabel) + '</span></div>' +
               '<div style="font-size:42px;font-weight:bold;margin:8px 0;">' +
-                cw.temperature + ' °C — ' + window.KoboOS.escapeHtml(describeCode(cw.weathercode)) +
+                cw.temperature + ' °C — ' + window.InkOS.escapeHtml(describeCode(cw.weathercode)) +
               '</div>' +
               '<div>Vent : ' + cw.windspeed + ' km/h · Coordonnées : ' + (Math.round(lat * 100) / 100) + ', ' + (Math.round(lon * 100) / 100) + '</div>' +
             '</div>' +
@@ -109,7 +114,7 @@
           saveWeatherState();
 
           els.reportBox.innerHTML = reportHtml;
-          els.status.innerHTML = 'Bulletin mis à jour pour ' + window.KoboOS.escapeHtml(cityLabel) + '.';
+          els.status.innerHTML = 'Bulletin mis à jour pour ' + window.InkOS.escapeHtml(cityLabel) + ' à ' + new Date().toLocaleTimeString() + '.';
         } catch (e) {
           els.status.innerHTML = 'Erreur d\'analyse des données météo.';
         }
@@ -117,7 +122,12 @@
         els.status.innerHTML = 'Erreur HTTP ' + xhr.status;
       }
     };
+    xhr.ontimeout = function () {
+      if (forecastXhr !== xhr) { return; }
+      els.status.innerHTML = 'Délai dépassé. Ancien bulletin conservé (non actualisé).';
+    };
     xhr.onerror = function () {
+      if (forecastXhr !== xhr) { return; }
       els.status.innerHTML = 'Erreur réseau Open-Meteo.';
     };
     xhr.send(null);
@@ -126,12 +136,20 @@
   function geocodeAndFetch() {
     var q = els.cityInput.value ? els.cityInput.value.replace(/^\s+|\s+$/g, '') : '';
     if (!q) { return; }
-    els.status.innerHTML = 'Recherche des coordonnées de « ' + window.KoboOS.escapeHtml(q) + ' » ...';
+    els.status.innerHTML = 'Recherche des coordonnées de « ' + window.InkOS.escapeHtml(q) + ' » ...';
+    if (geocodeXhr) { geocodeXhr.abort(); }
+    if (forecastXhr) { forecastXhr.abort(); }
     var geoUrl = 'https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&format=json&name=' + encodeURIComponent(q);
     var xhr = new window.XMLHttpRequest();
+    geocodeXhr = xhr;
     xhr.open('GET', geoUrl, true);
+    xhr.timeout = 18000;
+    xhr.onerror = xhr.ontimeout = function () {
+      if (geocodeXhr !== xhr) { return; }
+      els.status.innerHTML = 'Recherche de ville impossible. Vérifiez votre connexion ; ancien bulletin conservé.';
+    };
     xhr.onreadystatechange = function () {
-      if (xhr.readyState !== 4) { return; }
+      if (xhr.readyState !== 4 || geocodeXhr !== xhr) { return; }
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
           var d = JSON.parse(xhr.responseText);
@@ -140,11 +158,13 @@
             var fullName = r.name + (r.country ? (' (' + r.country + ')') : '');
             fetchForecast(fullName, r.latitude, r.longitude);
           } else {
-            els.status.innerHTML = 'Ville introuvable : ' + window.KoboOS.escapeHtml(q);
+            els.status.innerHTML = 'Ville introuvable : ' + window.InkOS.escapeHtml(q);
           }
         } catch (e) {
           els.status.innerHTML = 'Erreur géocodage.';
         }
+      } else {
+        els.status.innerHTML = 'Erreur géocodage HTTP ' + xhr.status + '. Ancien bulletin conservé.';
       }
     };
     xhr.send(null);
@@ -156,7 +176,7 @@
     container.innerHTML =
       '<div>' +
         '<div class="browser-bar">' +
-          '<input type="text" id="wth-city-input" class="browser-url-input" value="' + window.KoboOS.escapeHtml(state.city) + '" placeholder="Nom de votre ville (ex. Grenoble, Lyon, Paris, Montréal...)">' +
+          '<input type="text" id="wth-city-input" class="browser-url-input" value="' + window.InkOS.escapeHtml(state.city) + '" placeholder="Nom de votre ville (ex. Grenoble, Lyon, Paris, Montréal...)">' +
           '<button type="button" class="btn btn-primary" id="wth-btn-search">Météo</button>' +
         '</div>' +
         '<div class="toolbar">' +
@@ -175,7 +195,7 @@
     els.status = document.getElementById('wth-status');
     els.reportBox = document.getElementById('wth-report-box');
 
-    window.KoboOS.bindTap(document.getElementById('wth-btn-search'), geocodeAndFetch);
+    window.InkOS.bindTap(document.getElementById('wth-btn-search'), geocodeAndFetch);
     els.cityInput.addEventListener('keydown', function (evt) {
       if ((evt.keyCode || evt.which) === 13) {
         evt.preventDefault();
@@ -187,7 +207,7 @@
     var i;
     for (i = 0; i < quicks.length; i++) {
       (function (btn) {
-        window.KoboOS.bindTap(btn, function () {
+        window.InkOS.bindTap(btn, function () {
           els.cityInput.value = btn.getAttribute('data-city');
           geocodeAndFetch();
         });
@@ -195,12 +215,16 @@
     }
   }
 
-  window.KoboOS.registerApp({
+  window.InkOS.registerApp({
     id: 'weather',
     title: 'Station Météo E-Ink',
     shortTitle: 'Météo',
     icon: '☀',
     inDock: false,
-    init: initWeather
+    init: initWeather,
+    onShow: function () {
+      if (geocodeXhr) { geocodeXhr.abort(); }
+      fetchForecast(state.city, state.lat, state.lon);
+    }
   });
 })(window, document);
