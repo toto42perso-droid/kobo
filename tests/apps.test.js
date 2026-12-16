@@ -4,11 +4,12 @@ var assert = require('node:assert/strict');
 var fs = require('node:fs');
 var JSDOM = require('jsdom').JSDOM;
 
-function harness(app, path, initial) {
+function harness(app, path, initial, pendingTabAuth) {
   var dom = new JSDOM('<div id="app"></div>', {
     url: 'https://example.test/' + (path || ''), runScripts: 'outside-only'
   });
   var win = dom.window;
+  if (pendingTabAuth) { win.sessionStorage.setItem('ink_puter_tab_auth_v1', JSON.stringify(pendingTabAuth)); }
   var errors = [];
   win.addEventListener('error', function (event) { errors.push(String(event.error || event.message)); event.preventDefault(); });
   var closeWindow = win.close.bind(win);
@@ -476,5 +477,138 @@ test('Puter credentials with whitespace or Bearer prefix are rejected locally be
   h.click('ai-send'); h.click('ai-puter-verify');
   assert.equal(h.requests.length, 0);
   assert.match(h.el('ai-status').textContent, /sans préfixe Bearer/);
+  h.win.close();
+});
+
+function clickSameTab(h) {
+  var link = h.el('ai-puter-connect-tab');
+  var allowed;
+  function capture(event) { allowed = !event.defaultPrevented; event.preventDefault(); }
+  link.addEventListener('click', capture);
+  link.click();
+  link.removeEventListener('click', capture);
+  return allowed;
+}
+
+test('second Puter sign-in navigates a native same-tab link with origin-only referrer and saves drafts first', function () {
+  var h = harness('ai', '?private=secret-fragment#setapi-already-cleaned');
+  h.win.open = function () { throw new Error('Must not open a new window'); };
+  h.el('ai-question').value = 'Draft before leaving';
+  h.el('ai-puter-token').value = 'old-private-token';
+  var saves = 0;
+  h.win.InkOS.saveAll = function () { saves++; return true; };
+  assert.equal(clickSameTab(h), true);
+  var link = h.el('ai-puter-connect-tab');
+  assert.equal(link.target, '_self');
+  assert.equal(link.getAttribute('referrerpolicy'), 'origin');
+  var url = new URL(link.href);
+  assert.equal(url.origin, 'https://puter.com');
+  assert.equal(url.pathname, '/action/sign-in');
+  assert.equal(url.searchParams.get('cross_origin_isolated'), 'true');
+  assert.equal(url.searchParams.get('request_auth'), 'true');
+  var pending = JSON.parse(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'));
+  assert.match(pending.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(url.searchParams.get('signin_session'), pending.id);
+  assert.equal(url.searchParams.get('msg_id'), pending.id);
+  assert.doesNotMatch(link.href + JSON.stringify(pending), /old-private-token|secret-fragment|Draft/);
+  assert.equal(h.saved.ai_state_v3.sessions.puter.draft, 'Draft before leaving');
+  assert.equal(saves, 1);
+  assert.equal(h.requests.length, 0);
+  assert.ok(h.el('ai-puter-connect'));
+  h.win.close();
+});
+
+test('same-tab Puter return collects a token through the pinned relay once and never calls AI', function () {
+  var h = harness('ai');
+  h.el('ai-question').value = 'Keep draft';
+  h.el('ai-puter-token').value = 'old';
+  assert.equal(clickSameTab(h), true);
+  var pending = JSON.parse(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'));
+  h.win.dispatchEvent(new h.win.Event('pageshow'));
+  h.win.dispatchEvent(new h.win.Event('pageshow'));
+  h.click('ai-send'); h.click('ai-puter-verify');
+  assert.equal(h.requests.length, 1);
+  var xhr = h.requests[0];
+  assert.equal(xhr.url, 'https://api.puter.com/login/wait');
+  assert.equal(xhr.method, 'POST');
+  assert.equal(xhr.headers['Content-Type'], 'application/json');
+  assert.equal(xhr.headers.Authorization, undefined);
+  assert.equal(xhr.timeout, 15000);
+  assert.equal(xhr.withCredentials, true);
+  assert.deepEqual(JSON.parse(xhr.body), { session: pending.id });
+  xhr.respond(200, '{"auth_token":"new-test-token"}');
+  assert.equal(h.el('ai-puter-token').value, 'new-test-token');
+  assert.equal(h.saved.ai_state_v3.credentials.puter, 'new-test-token');
+  assert.equal(h.el('ai-question').value, 'Keep draft');
+  assert.equal(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'), null);
+  assert.match(h.el('ai-status').textContent, /Jeton reçu/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /new-test-token/);
+  h.win.dispatchEvent(new h.win.Event('pageshow'));
+  assert.equal(h.requests.length, 1);
+  h.win.close();
+});
+
+test('same-tab attempt resumes on a full reload but stale or malformed sessions never call the relay', function () {
+  var valid = { id: '12345678-1234-4123-8123-123456789abc', created: Date.now() };
+  var h = harness('ai', '', {}, valid);
+  assert.equal(h.requests.length, 1);
+  h.requests[0].respond(200, '{"auth_token":"reloaded-test-token"}');
+  assert.equal(h.el('ai-puter-token').value, 'reloaded-test-token');
+  h.win.close();
+  [{ id: valid.id, created: Date.now() - 700000 }, { id: 'https://evil.test', created: Date.now() }, { id: valid.id, created: 'bad' }].forEach(function (pending) {
+    var bad = harness('ai', '', {}, pending);
+    assert.equal(bad.requests.length, 0);
+    assert.equal(bad.win.sessionStorage.getItem('ink_puter_tab_auth_v1'), null);
+    assert.match(bad.el('ai-status').textContent, /expirée ou invalide/);
+    bad.win.close();
+  });
+});
+
+test('same-tab relay failure keeps old token and drafts without retrying or reflecting raw server messages', function () {
+  [
+    { status: 408, body: '{"message":"private-detail"}' },
+    { status: 200, body: '{"auth_token":""}' },
+    { status: 200, body: '{"auth_token":"Bearer invalid"}' },
+    { status: 200, body: '<html>private-detail</html>' }
+  ].forEach(function (response) {
+    var h = harness('ai');
+    h.el('ai-puter-token').value = 'old-token';
+    h.el('ai-question').value = 'Draft';
+    clickSameTab(h); h.win.dispatchEvent(new h.win.Event('pageshow'));
+    h.requests[0].respond(response.status, response.body);
+    assert.equal(h.el('ai-puter-token').value, 'old-token');
+    assert.equal(h.el('ai-question').value, 'Draft');
+    assert.doesNotMatch(h.el('ai-status').textContent, /private-detail/);
+    assert.equal(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'), null);
+    h.win.dispatchEvent(new h.win.Event('pageshow'));
+    assert.equal(h.requests.length, 1);
+    h.win.close();
+  });
+});
+
+test('stopping a same-tab retrieval aborts it and ignores late responses', function () {
+  var h = harness('ai');
+  clickSameTab(h); h.win.dispatchEvent(new h.win.Event('pageshow'));
+  h.click('ai-stop');
+  assert.equal(h.requests[0].aborted, true);
+  assert.equal(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'), null);
+  h.requests[0].respond(200, '{"auth_token":"late-token"}');
+  assert.equal(h.el('ai-puter-token').value, '');
+  assert.match(h.el('ai-status').textContent, /arrêtée/);
+  h.win.close();
+});
+
+test('same-tab navigation is cancelled when storage or saving is unavailable', function () {
+  var h = harness('ai');
+  h.win.InkOS.saveAll = function () { return false; };
+  assert.equal(clickSameTab(h), false);
+  assert.match(h.el('ai-status').textContent, /Départ annulé/);
+  assert.equal(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'), null);
+  h.win.close();
+  h = harness('ai');
+  Object.defineProperty(h.win, 'sessionStorage', { get: function () { throw new Error('denied'); } });
+  assert.equal(clickSameTab(h), false);
+  assert.match(h.el('ai-status').textContent, /impossible/);
+  assert.equal(h.requests.length, 0);
   h.win.close();
 });

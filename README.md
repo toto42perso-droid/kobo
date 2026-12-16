@@ -112,3 +112,27 @@ automatique ni suppression d’identifiant ou de conversation n’est effectué.
 Une clé Gemini, OpenRouter ou d’un autre fournisseur n’est pas un jeton Puter.
 Ne jamais communiquer sa clé pour obtenir de l’aide ; indiquer seulement le
 résultat de la vérification et le service ayant délivré l’identifiant.
+
+### Deuxième connexion Puter : dans le même onglet
+
+**Assistant IA → Se connecter dans cet onglet** conserve le premier bouton avec
+fenêtre séparée, mais utilise un lien natif `target="_self"`. Après connexion
+sur Puter, utiliser **Précédent** pour revenir rapidement à Ink OS : aucune
+redirection automatique de retour n’est promise. Le retour (`pageshow`, y compris
+le cache de navigation, ou réinitialisation de l’application) tente une seule
+récupération via le relais officiel `POST https://api.puter.com/login/wait`.
+Ce parcours adapte le relais du SDK Puter ; il reste à valider avec un compte
+réel et dépend du service déployé. Si le relais ne conserve plus le jeton au
+retour, la récupération échoue explicitement et l’ancien jeton reste inchangé.
+
+Une tentative UUID v4 générée par `crypto.getRandomValues` est gardée uniquement
+dans `sessionStorage` de l’onglet, avec expiration de dix minutes. Le jeton ne
+figure jamais dans le lien de connexion. Le lien emploie exceptionnellement
+`referrerpolicy="origin"` : Puter doit connaître l’origine du site pour le relais,
+mais ne reçoit ni chemin, ni paramètres, ni fragment dans le Referer. La page
+conserve sa politique générale `no-referrer`. Le serveur Puter associe le relais
+à l’origine HTTP du navigateur ; aucun hôte de relais configurable n’est accepté.
+Le stockage temporaire, le générateur sécurisé ou une sauvegarde défaillante
+annulent la navigation pour ne pas perdre les brouillons. Arrêter, fermer
+l’application ou lancer une autre connexion annule la récupération locale.
+Aucun appel IA ni nouvel essai automatique n’est déclenché par le retour.

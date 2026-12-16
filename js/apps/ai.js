@@ -11,6 +11,8 @@
   var authId = '';
   var authTimer = null;
   var authPoll = null;
+  var tabAuthXhr = null;
+  var TAB_AUTH_KEY = 'ink_puter_tab_auth_v1';
   var PUTER_ORIGIN = 'https://puter.com';
   var PUTER_API = 'https://api.puter.com/drivers/call';
 
@@ -117,6 +119,7 @@
     status('Compte Puter connecté pour cette session. Vous pouvez envoyer votre question.');
   }
   function connectPuter() {
+    clearTabAuth();
     cleanupAuth(true);
     var crypto = window.crypto || window.msCrypto || window.webkitCrypto;
     if (!crypto || !crypto.getRandomValues || !window.Uint32Array) {
@@ -139,7 +142,92 @@
       }, 1000);
     } catch (e) { cleanupAuth(true); status('Connexion Puter indisponible dans ce navigateur. La saisie locale d’un jeton reste possible.'); }
   }
+  function clearTabAuth() {
+    if (tabAuthXhr) { var xhr = tabAuthXhr; tabAuthXhr = null; xhr.abort(); }
+    try { window.sessionStorage.removeItem(TAB_AUTH_KEY); } catch (ignore) {}
+  }
+  function connectPuterInTab(event) {
+    /* Le lien natif navigue dans _self et ne transmet que l'origine HTTP,
+       jamais le chemin, le fragment ou les paramètres de la page. */
+    stop();
+    var crypto = window.crypto || window.msCrypto || window.webkitCrypto;
+    if (!crypto || !crypto.getRandomValues || !window.Uint32Array) {
+      event.preventDefault(); status('Connexion dans cet onglet indisponible : générateur aléatoire sécurisé absent.'); return;
+    }
+    try {
+      var random = new window.Uint32Array(4);
+      crypto.getRandomValues(random);
+      var hex = '';
+      var i;
+      for (i = 0; i < random.length; i++) { hex += ('00000000' + random[i].toString(16)).slice(-8); }
+      var id = hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-4' + hex.slice(13, 16) + '-' +
+        ((parseInt(hex.charAt(16), 16) & 3) | 8).toString(16) + hex.slice(17, 20) + '-' + hex.slice(20);
+      var pending = JSON.stringify({ id: id, created: new Date().getTime() });
+      window.sessionStorage.setItem(TAB_AUTH_KEY, pending);
+      if (window.sessionStorage.getItem(TAB_AUTH_KEY) !== pending) { throw new Error('storage'); }
+      if (!saveAi() || (window.InkOS.saveAll && window.InkOS.saveAll() === false)) {
+        event.preventDefault(); clearTabAuth();
+        status('Départ annulé : sauvegarde locale en échec. Exportez vos données dans Réglages avant de quitter cette page.'); return;
+      }
+      this.href = PUTER_ORIGIN + '/action/sign-in?embedded_in_popup=true&request_auth=true&cross_origin_isolated=true&msg_id=' +
+        encodeURIComponent(id) + '&signin_session=' + encodeURIComponent(id);
+      status('Connectez-vous sur Puter, puis utilisez Précédent pour revenir ici rapidement. Le retour tentera de récupérer le jeton.');
+    } catch (ignore) {
+      event.preventDefault(); clearTabAuth();
+      status('Connexion dans cet onglet impossible : le stockage temporaire ou la sauvegarde est indisponible.');
+    }
+  }
+  function resumePuterInTab() {
+    if (tabAuthXhr) { return; }
+    var pending;
+    try { pending = JSON.parse(window.sessionStorage.getItem(TAB_AUTH_KEY) || 'null'); }
+    catch (ignore) { clearTabAuth(); return; }
+    if (!pending) { return; }
+    if (typeof pending.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(pending.id) ||
+        typeof pending.created !== 'number' || pending.created > new Date().getTime() || new Date().getTime() - pending.created > 600000) {
+      clearTabAuth(); status('Tentative de connexion dans cet onglet expirée ou invalide. Recommencez la connexion.'); return;
+    }
+    var xhr = new window.XMLHttpRequest();
+    tabAuthXhr = xhr;
+    status('Retour de Puter : récupération du jeton en cours (15 secondes maximum)...');
+    function finish(message, token) {
+      if (tabAuthXhr !== xhr) { return; }
+      tabAuthXhr = null;
+      clearTabAuth();
+      if (token) {
+        if (activeXhr) { var oldXhr = activeXhr; activeXhr = null; oldXhr.abort(); }
+        els.token.value = token;
+        selectedProvider = 'puter'; els.provider.value = 'puter';
+        displayProvider(); saveAi();
+      }
+      status(message);
+    }
+    try {
+      xhr.open('POST', 'https://api.puter.com/login/wait', true);
+      xhr.timeout = 15000;
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || tabAuthXhr !== xhr || xhr.status === 0) { return; }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          finish('Jeton non récupéré au retour de Puter (HTTP ' + xhr.status + '). Terminez la connexion puis revenez rapidement avec Précédent. Vous pouvez réessayer le bouton dans cet onglet.'); return;
+        }
+        try {
+          var data = JSON.parse(xhr.responseText);
+          var token = data && data.auth_token;
+          if (typeof token !== 'string' || !token || token.length > 16384 || /[\s\x00-\x1f\x7f]/.test(token)) {
+            finish('Puter n’a pas transmis de jeton valide. L’ancien identifiant est conservé.'); return;
+          }
+          finish('Jeton reçu après connexion dans cet onglet. Utilisez « Vérifier mon accès Puter » pour confirmer sa validité.', token);
+        } catch (ignoreParse) { finish('Réponse de connexion Puter illisible. L’ancien identifiant est conservé.'); }
+      };
+      xhr.onerror = function () { finish('Récupération Puter impossible : réseau, TLS ou CORS. L’ancien identifiant est conservé.'); };
+      xhr.ontimeout = function () { finish('Récupération Puter expirée. Réessayez la connexion dans cet onglet et revenez rapidement avec Précédent.'); };
+      xhr.send(JSON.stringify({ session: pending.id }));
+    } catch (ignoreSend) { finish('Récupération du jeton indisponible dans ce navigateur. L’ancien identifiant est conservé.'); }
+  }
   function stop() {
+    clearTabAuth();
     if (activeXhr) { var xhr = activeXhr; activeXhr = null; xhr.abort(); }
     cleanupAuth(true);
   }
@@ -183,7 +271,7 @@
     return '';
   }
   function verifyPuter() {
-    if (activeXhr) { status('Une requête est déjà en cours. Arrêtez-la ou attendez sa fin avant de vérifier l’accès.'); return; }
+    if (activeXhr || tabAuthXhr) { status('Une requête est déjà en cours. Arrêtez-la ou attendez sa fin avant de vérifier l’accès.'); return; }
     var credential = els.token.value.replace(/^\s+|\s+$/g, '');
     if (!credential) { status('Saisissez votre jeton Puter ou connectez votre compte avant la vérification.'); return; }
     if (/[\s\x00-\x1f\x7f]/.test(credential)) { status('Format incorrect : collez seulement le jeton Puter, sans préfixe Bearer, espace ni retour à la ligne.'); return; }
@@ -221,7 +309,7 @@
     } catch (ignoreSend) { finish('Vérification Puter impossible dans ce navigateur. Aucun identifiant n’a été affiché.'); }
   }
   function send() {
-    if (activeXhr) { return; }
+    if (activeXhr || tabAuthXhr) { return; }
     var provider = els.provider.value;
     var isPuter = provider === 'puter';
     var label = isPuter ? 'Puter' : 'Google Gemini';
@@ -310,6 +398,8 @@
       '<select id="ai-provider"><option value="puter">Puter (compte Puter)</option><option value="gemini">Google Gemini (clé API)</option></select>' +
       '<div id="ai-puter-panel"><p>Puter fournit les modèles IA depuis votre compte, sans clé du fournisseur du modèle. La connexion, les quotas et les éventuels frais restent gérés par Puter.</p>' +
       '<button class="btn" type="button" id="ai-puter-connect">Se connecter à Puter</button>' +
+      '<a class="btn" role="button" id="ai-puter-connect-tab" href="https://puter.com/" target="_self" referrerpolicy="origin">Se connecter dans cet onglet</a>' +
+      '<p>Dans cet onglet : connectez-vous sur Puter, puis utilisez Précédent pour revenir rapidement à Ink OS. Le retour tente de récupérer le jeton sans fenêtre séparée. Ce parcours dépend du relais Puter ; en cas d’échec, l’ancien identifiant est conservé.</p>' +
       '<button class="btn" type="button" id="ai-puter-verify">Vérifier mon accès Puter</button>' +
       '<label for="ai-puter-token" class="field-label">Jeton Puter (rempli après connexion, ou saisi depuis un appareil compatible)</label>' +
       '<input id="ai-puter-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">' +
@@ -371,6 +461,9 @@
     loadAi(); displayProvider();
     // Native click keeps the explicit user gesture needed to open a sign-in window.
     document.getElementById('ai-puter-connect').addEventListener('click', connectPuter, false);
+    document.getElementById('ai-puter-connect-tab').addEventListener('click', connectPuterInTab, false);
+    window.addEventListener('pageshow', resumePuterInTab, false);
+    resumePuterInTab();
     window.InkOS.bindTap(document.getElementById('ai-puter-verify'), verifyPuter);
     els.provider.addEventListener('change', updateProvider, false);
     window.InkOS.bindTap(els.send, send);
