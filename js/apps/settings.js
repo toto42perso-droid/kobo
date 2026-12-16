@@ -48,7 +48,7 @@
           '<select id="set-density"><option value="comfortable">Confortable</option><option value="compact">Compact (boutons toujours tactiles)</option></select>' +
           '<label for="set-typeface" class="field-label">Police de l’interface et du bureau</label>' +
           '<select id="set-typeface"><option value="sans">Sans empattements</option><option value="serif">Avec empattements</option></select>' +
-          '<label class="favorite-toggle"><input id="set-descriptions" type="checkbox"> Afficher les descriptions sur le bureau</label>' +
+          '<label class="option-toggle"><input id="set-descriptions" type="checkbox"> Afficher les descriptions sur le bureau</label>' +
           '<button type="button" class="btn btn-primary" id="set-save-desktop">Appliquer et enregistrer</button>' +
           '<button type="button" class="btn" id="set-reset-look">Rétablir l’apparence par défaut</button>' +
           '<button type="button" class="btn" id="set-organize-desktop">Organiser les dossiers sur le bureau</button>' +
@@ -80,7 +80,7 @@
 
         '<div class="panel">' +
           '<div class="panel-header"><span>À propos de Ink OS</span></div>' +
-          '<p><strong>Ink OS v1.2</strong> — Architecture 100 % JavaScript ES5 strict &amp; CSS3 WebKit 538.1 sans animation, optimisée pour écran E-Ink 1080 × 1440 px sur processeur Linux ARMv7l.</p>' +
+          '<p><strong>Ink OS v1.3</strong> — Architecture 100 % JavaScript ES5 strict &amp; CSS3 WebKit 538.1 sans animation, optimisée pour écran E-Ink 1080 × 1440 px sur processeur Linux ARMv7l.</p>' +
         '</div>' +
       '</div>';
 

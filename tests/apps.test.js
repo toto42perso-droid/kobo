@@ -9,6 +9,10 @@ function harness(app, path) {
     url: 'https://example.test/' + (path || ''), runScripts: 'outside-only'
   });
   var win = dom.window;
+  var errors = [];
+  win.addEventListener('error', function (event) { errors.push(String(event.error || event.message)); event.preventDefault(); });
+  var closeWindow = win.close.bind(win);
+  win.close = function () { closeWindow(); assert.deepEqual(errors, [], 'Uncaught browser errors'); };
   var apps = {};
   var requests = [];
   var saved = {};
@@ -123,26 +127,113 @@ test('browser supports old DOMParser implementations and ignores stale responses
   h.win.close();
 });
 
-test('Google AI link encodes questions; Gemini uses official API without persisting key', function () {
+test('Puter sends the verified driver envelope by XHR without persisting its token', function () {
   var h = harness('ai');
-  h.el('ai-question').value = 'Bonjour & météo ?';
-  h.el('ai-question').dispatchEvent(new h.win.Event('input'));
-  assert.match(h.el('ai-google').href, /udm=50/);
-  assert.equal(new URL(h.el('ai-google').href).searchParams.get('q'), 'Bonjour & météo ?');
+  h.el('ai-question').value = 'Bonjour';
   h.click('ai-send');
   assert.equal(h.requests.length, 0);
-  h.el('ai-key').value = 'test-only';
+  h.el('ai-puter-token').value = 'test-only';
+  h.el('ai-puter-model').value = 'example/model';
   h.click('ai-send');
-  assert.equal(h.requests[0].headers['x-goog-api-key'], 'test-only');
-  assert.match(h.requests[0].url, /^https:\/\/generativelanguage.googleapis.com/);
-  assert.equal(JSON.parse(h.requests[0].body).contents[0].role, 'user');
-  h.requests[0].respond(200, JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Réponse <script>test</script>' }] } }] }));
+  var request = h.requests[0];
+  assert.equal(request.url, 'https://api.puter.com/drivers/call');
+  assert.equal(request.withCredentials, true);
+  assert.equal(request.headers['Content-Type'], 'text/plain;actually=json');
+  var payload = JSON.parse(request.body);
+  assert.equal(payload.auth_token, 'test-only');
+  assert.equal(payload.interface, 'puter-chat-completion');
+  assert.equal(payload.driver, 'ai-chat');
+  assert.equal(payload.method, 'complete');
+  assert.equal(payload.args.model, 'example/model');
+  assert.equal(payload.args.stream, false);
+  assert.equal(payload.args.messages[0].content, 'Bonjour');
+  request.respond(200, JSON.stringify({ success: true, result: { message: { content: [
+    { type: 'text', text: 'Réponse <script>bad()</script>' }
+  ] } } }));
   assert.match(h.el('ai-log').textContent, /Réponse/);
   assert.equal(h.el('ai-log').querySelectorAll('script').length, 0);
   assert.deepEqual(h.saved, {});
+  assert.equal(h.win.localStorage.length, 0);
   h.click('ai-clear');
-  assert.equal(h.el('ai-key').value, '');
+  assert.equal(h.el('ai-puter-token').value, '');
   assert.equal(h.el('ai-log').textContent, '');
+  h.win.close();
+});
+
+test('Gemini remains available without sending Puter conversation history or token', function () {
+  var h = harness('ai');
+  h.el('ai-question').value = 'Question Puter';
+  h.el('ai-puter-token').value = 'puter-secret';
+  h.click('ai-send');
+  h.requests[0].respond(200, JSON.stringify({ message: { content: 'Puter reply' } }));
+  h.el('ai-provider').value = 'gemini';
+  h.el('ai-provider').dispatchEvent(new h.win.Event('change'));
+  assert.equal(h.el('ai-log').textContent, '');
+  h.el('ai-question').value = 'Question Gemini';
+  h.el('ai-key').value = 'test-only';
+  h.click('ai-send');
+  assert.match(h.requests[1].url, /^https:\/\/generativelanguage.googleapis.com/);
+  assert.equal(h.requests[1].headers['x-goog-api-key'], 'test-only');
+  var payload = JSON.parse(h.requests[1].body);
+  assert.equal(payload.contents.length, 1);
+  assert.equal(payload.contents[0].parts[0].text, 'Question Gemini');
+  assert.doesNotMatch(h.requests[1].body, /puter-secret|Question Puter/);
+  h.requests[1].respond(200, JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Gemini reply' }] } }] }));
+  assert.match(h.el('ai-log').textContent, /Gemini reply/);
+  assert.deepEqual(h.saved, {});
+  h.win.close();
+});
+
+test('Puter errors, timeout and cancellation never replay requests or expose tokens', function () {
+  var h = harness('ai');
+  h.el('ai-question').value = 'Test'; h.el('ai-puter-token').value = 'secret';
+  h.click('ai-send');
+  h.requests[0].respond(401, '{"auth_token":"secret"}');
+  assert.match(h.el('ai-status').textContent, /401/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /secret/);
+  h.click('ai-send'); h.requests[1].ontimeout();
+  h.requests[1].respond(200, '{"message":{"content":"Too late"}}');
+  assert.equal(h.el('ai-log').textContent, '');
+  h.click('ai-send'); h.click('ai-stop');
+  assert.equal(h.requests[2].aborted, true);
+  h.requests[2].respond(200, '{"message":{"content":"Canceled"}}');
+  assert.equal(h.el('ai-log').textContent, '');
+  assert.equal(h.requests.length, 3);
+  h.win.close();
+});
+
+test('Puter sign-in accepts only its exact popup origin, source and attempt id', function () {
+  var h = harness('ai');
+  var popup = { closed: false, close: function () { popup.closed = true; } };
+  var openedUrl;
+  h.win.open = function (url) { openedUrl = url; return popup; };
+  h.click('ai-puter-connect');
+  var attempt = new URL(openedUrl).searchParams.get('msg_id');
+  assert.equal(new URL(openedUrl).origin, 'https://puter.com');
+  function message(origin, source, id) {
+    h.win.dispatchEvent(new h.win.MessageEvent('message', { origin: origin, source: source,
+      data: { msg: 'puter.token', msg_id: id, success: true, token: 'safe-token' } }));
+  }
+  message('https://evil.example', popup, attempt);
+  message('https://puter.com', h.win, attempt);
+  message('https://puter.com', popup, 'wrong-attempt');
+  assert.equal(h.el('ai-puter-token').value, '');
+  message('https://puter.com', popup, attempt);
+  assert.equal(h.el('ai-puter-token').value, 'safe-token');
+  assert.equal(popup.closed, true);
+  h.click('ai-clear');
+  message('https://puter.com', popup, attempt);
+  assert.equal(h.el('ai-puter-token').value, '');
+  assert.deepEqual(h.saved, {});
+  h.win.close();
+});
+
+test('Puter sign-in reports blocked popups without making an AI request', function () {
+  var h = harness('ai');
+  h.win.open = function () { return null; };
+  h.click('ai-puter-connect');
+  assert.match(h.el('ai-status').textContent, /bloquée/);
+  assert.equal(h.requests.length, 0);
   h.win.close();
 });
 
@@ -161,7 +252,8 @@ test('both entrypoints load all renamed modules and version subresources', funct
     });
     win.InkOS.boot();
     assert.equal(win.InkOS.getRegisteredApps().length, 18);
-    assert.match(dom.window.document.body.textContent, /Frandroid/);
+    assert.equal(win.document.querySelectorAll('#home-content [data-folder]').length, 5);
+    assert.equal(win.document.querySelectorAll('.favorites-grid, #btn-show-desktop').length, 0);
     assert.doesNotMatch(dom.window.document.body.textContent, /kobo/i);
     win.close();
   });

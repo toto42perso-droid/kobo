@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Ink OS — WebOS E-Ink ES5</title>
-  <link rel="stylesheet" href="../css/eink.css?v=20261207-desktop-1">
+  <link rel="stylesheet" href="../css/eink.css?v=20261207-start-2">
 </head>
 <body class="font-m">
 
@@ -51,9 +51,8 @@
     </main>
 
     <!-- Menu Démarrer et applications de la session -->
-    <div id="start-backdrop" class="start-backdrop" style="display:none;"></div>
-    <section id="os-start-menu" class="start-menu" aria-label="Menu Démarrer" style="display:none;">
-      <div class="start-heading"><strong>Ink OS · Démarrer</strong><button type="button" id="start-close" class="btn">Fermer</button></div>
+    <section id="os-start-menu" class="start-menu" role="dialog" aria-modal="true" aria-labelledby="start-title" style="display:none;">
+      <div class="start-heading"><strong id="start-title">Ink OS · Démarrer</strong><button type="button" id="start-close" class="btn">Fermer</button></div>
       <label for="start-search">Rechercher une application ou un dossier</label>
       <input type="search" id="start-search" placeholder="Ex. notes, loisirs..." autocomplete="off">
       <div id="start-app-list"></div>
@@ -62,7 +61,6 @@
     <nav class="dock" id="os-dock" aria-label="Barre des tâches">
       <div class="taskbar-controls">
         <button type="button" id="btn-start" class="shell-button" aria-expanded="false" aria-controls="os-start-menu">Démarrer</button>
-        <button type="button" id="btn-show-desktop" class="shell-button" aria-pressed="true">Bureau</button>
       </div>
       <div class="tasks-wrap"><div id="os-tasks" class="tasks" aria-label="Applications ouvertes"></div></div>
       <span id="os-task-count" class="task-count" aria-live="polite">0 ouvertes</span>
@@ -71,26 +69,26 @@
   </div>
 
   <!-- Chargement séquentiel sans bundler (100 % ES5 strict) -->
-  <script src="../js/core.js?v=20261207-desktop-1"></script>
-  <script src="../js/desktop.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/home.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/browser.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/reader.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/wiki.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/weather.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/rss.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/ai.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/notes.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/todo.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/calc.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/pomodoro.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/sketch.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/chess.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/sudoku.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/mines.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/terminal.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/sensors.js?v=20261207-desktop-1"></script>
-  <script src="../js/apps/settings.js?v=20261207-desktop-1"></script>
+  <script src="../js/core.js?v=20261207-start-2"></script>
+  <script src="../js/desktop.js?v=20261207-start-2"></script>
+  <script src="../js/apps/home.js?v=20261207-start-2"></script>
+  <script src="../js/apps/browser.js?v=20261207-start-2"></script>
+  <script src="../js/apps/reader.js?v=20261207-start-2"></script>
+  <script src="../js/apps/wiki.js?v=20261207-start-2"></script>
+  <script src="../js/apps/weather.js?v=20261207-start-2"></script>
+  <script src="../js/apps/rss.js?v=20261207-start-2"></script>
+  <script src="../js/apps/ai.js?v=20261207-start-2"></script>
+  <script src="../js/apps/notes.js?v=20261207-start-2"></script>
+  <script src="../js/apps/todo.js?v=20261207-start-2"></script>
+  <script src="../js/apps/calc.js?v=20261207-start-2"></script>
+  <script src="../js/apps/pomodoro.js?v=20261207-start-2"></script>
+  <script src="../js/apps/sketch.js?v=20261207-start-2"></script>
+  <script src="../js/apps/chess.js?v=20261207-start-2"></script>
+  <script src="../js/apps/sudoku.js?v=20261207-start-2"></script>
+  <script src="../js/apps/mines.js?v=20261207-start-2"></script>
+  <script src="../js/apps/terminal.js?v=20261207-start-2"></script>
+  <script src="../js/apps/sensors.js?v=20261207-start-2"></script>
+  <script src="../js/apps/settings.js?v=20261207-start-2"></script>
   <script>
     (function () {
       if (document.readyState === 'complete' || document.readyState === 'interactive') {
