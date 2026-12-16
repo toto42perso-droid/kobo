@@ -36,9 +36,7 @@
     }
     if (!folders.length) { folders = clone(DEFAULT_FOLDERS); }
     var assignments = {};
-    var pinned = [];
     var apps = window.InkOS.getRegisteredApps();
-    var requestedPins = raw.pinned instanceof Array ? raw.pinned : ['reader', 'browser', 'notes', 'rss'];
     for (i = 0; i < apps.length; i++) {
       var id = apps[i].id;
       if (id === 'home') { continue; }
@@ -47,11 +45,10 @@
       var j;
       for (j = 0; j < folders.length; j++) { if (folders[j].id === folderId) { valid = true; } }
       assignments[id] = valid ? folderId : folders[0].id;
-      if (requestedPins.indexOf(id) !== -1) { pinned.push(id); }
     }
     var options = raw.options || {};
     return {
-      folders: folders, assignments: assignments, pinned: pinned,
+      folders: folders, assignments: assignments,
       options: {
         name: cleanName(options.name, 'Mon bureau', 50),
         layout: options.layout === 'list' ? 'list' : 'tiles',

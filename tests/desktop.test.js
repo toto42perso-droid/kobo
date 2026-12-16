@@ -10,6 +10,10 @@ function shell(saved) {
     url: 'https://example.test/', runScripts: 'outside-only'
   });
   var win = dom.window;
+  var errors = [];
+  win.addEventListener('error', function (event) { errors.push(String(event.error || event.message)); event.preventDefault(); });
+  var closeWindow = win.close.bind(win);
+  win.close = function () { closeWindow(); assert.deepEqual(errors, [], 'Uncaught browser errors'); };
   win.scrollTo = function () {};
   var now = 10000;
   var RealDate = win.Date;
@@ -50,6 +54,9 @@ function ids(h) { return Array.prototype.slice.call(h.os.getOpenedApps()); }
 test('desktop begins with five folders and no phantom tasks; opens, switches and closes applications', function () {
   var h = shell({ os_state: { activeApp: 'notes', fontSize: 'l', nightMode: false } });
   assert.deepEqual(ids(h), []);
+  assert.equal(h.el('btn-show-desktop'), null);
+  assert.equal(h.el('os-dock').textContent.indexOf('Bureau'), -1);
+  assert.equal(h.el('home-content').querySelectorAll('.favorites-grid').length, 0);
   assert.equal(h.el('app-home').className, 'app-view active');
   assert.equal(h.el('home-content').querySelectorAll('[data-folder]').length, 5);
   assert.equal(h.el('os-tasks').querySelectorAll('button').length, 0);
@@ -58,7 +65,7 @@ test('desktop begins with five folders and no phantom tasks; opens, switches and
   assert.deepEqual(ids(h), ['notes', 'browser']);
   assert.equal(h.el('os-tasks').querySelectorAll('[data-task-open]').length, 2);
   assert.equal(h.el('os-tasks').querySelector('[aria-current="page"]').textContent, 'notes');
-  h.click('#btn-show-desktop');
+  h.click('#os-brand-home');
   assert.deepEqual(ids(h), ['notes', 'browser']);
   h.click('[data-task-open="notes"]');
   h.click('[data-task-close="notes"]');
@@ -73,10 +80,15 @@ test('desktop begins with five folders and no phantom tasks; opens, switches and
   h.win.close();
 });
 
-test('Start menu searches, launches unpinned apps, closes via Escape and backdrop', function () {
+test('fullscreen Start menu has leading icons, searches and closes via Escape or its close button', function () {
   var h = shell();
   h.click('#btn-start');
   assert.equal(h.el('btn-start').getAttribute('aria-expanded'), 'true');
+  assert.equal(h.el('os-start-menu').getAttribute('role'), 'dialog');
+  assert.equal(h.el('os-start-menu').getAttribute('aria-modal'), 'true');
+  var entry = h.el('start-app-list').querySelector('[data-start-app]');
+  assert.equal(entry.firstElementChild.className, 'start-app-icon');
+  assert.equal(entry.lastElementChild.className, 'start-app-name');
   h.el('start-search').value = 'chess';
   h.el('start-search').dispatchEvent(new h.win.Event('input'));
   assert.equal(h.el('start-app-list').querySelectorAll('button').length, 1);
@@ -86,12 +98,12 @@ test('Start menu searches, launches unpinned apps, closes via Escape and backdro
   h.click('#btn-start');
   h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { keyCode: 27 }));
   assert.equal(h.el('btn-start').getAttribute('aria-expanded'), 'false');
-  h.click('#btn-start'); h.click('#start-backdrop');
+  h.click('#btn-start'); h.click('#start-close');
   assert.equal(h.el('os-start-menu').style.display, 'none');
   h.win.close();
 });
 
-test('folder editor creates, renames, moves and pins applications without data loss', function () {
+test('folder editor creates, renames and moves applications without favorites or data loss', function () {
   var h = shell();
   h.win.localStorage.setItem(PREFIX + 'notes_state', 'keep-me');
   h.click('#home-organize');
@@ -102,8 +114,7 @@ test('folder editor creates, renames, moves and pins applications without data l
   assert.equal(folder.name, 'Mes documents');
   h.change('[data-move-app="notes"]', folder.id);
   assert.equal(h.desktop.getState().assignments.notes, folder.id);
-  h.change('[data-pin-app="chess"]', true);
-  assert.notEqual(h.desktop.getState().pinned.indexOf('chess'), -1);
+  assert.equal(h.el('home-editor').querySelectorAll('[data-pin-app]').length, 0);
   h.change('#folder-edit-id', folder.id);
   h.el('folder-rename').value = 'Travail';
   h.click('[data-home-action="rename-folder"]');
@@ -116,7 +127,8 @@ test('folder editor creates, renames, moves and pins applications without data l
   assert.equal(h.desktop.getState().assignments.notes, 'reading');
   assert.equal(h.win.localStorage.getItem(PREFIX + 'notes_state'), 'keep-me');
   assert.equal(h.el('home-content').querySelectorAll('[data-folder]').length, 5);
-  assert.equal(JSON.parse(h.win.localStorage.getItem(PREFIX + 'desktop_state')).pinned.indexOf('chess') !== -1, true);
+  assert.equal(h.el('home-content').querySelectorAll('.favorites-grid').length, 0);
+  assert.doesNotMatch(h.el('app-home').textContent, /favori/i);
   h.win.close();
 });
 
@@ -151,7 +163,7 @@ test('corrupt or hostile desktop preferences are normalized; folder names render
   var h = shell({ desktop_state: { folders: [null, { id: '../bad', name: 'bad' }],
     pinned: ['home', 'unknown', 'notes', 'notes'], options: { layout: 'grid', density: 'invalid', name: '<img src=x>' } } });
   assert.equal(h.desktop.getState().folders.length, 5);
-  assert.deepEqual(Array.prototype.slice.call(h.desktop.getState().pinned), ['notes']);
+  assert.equal(typeof h.desktop.getState().pinned, 'undefined');
   assert.equal(h.desktop.getState().options.layout, 'tiles');
   assert.equal(h.el('desktop-title').querySelectorAll('img').length, 0);
   h.desktop.createFolder('<script>bad()</script>');
@@ -186,5 +198,29 @@ test('closing calls the cleanup hook, but switching and showing desktop keep the
   assert.equal(closed, 1);
   h.os.closeApp('probe');
   assert.equal(closed, 1);
+  h.win.close();
+});
+
+
+test('Start occupies the full viewport, keeps keyboard focus inside and restores it on close', function () {
+  var h = shell();
+  var style = h.win.document.createElement('style');
+  style.textContent = fs.readFileSync('css/eink.css', 'utf8');
+  h.win.document.head.appendChild(style);
+  h.click('#btn-start');
+  var css = h.win.getComputedStyle(h.el('os-start-menu'));
+  assert.equal(css.position, 'fixed');
+  assert.equal(css.top, '0px'); assert.equal(css.bottom, '0px');
+  assert.equal(css.left, '0px'); assert.equal(css.right, '0px');
+  assert.equal(css.width, '100%'); assert.equal(css.height, '100%');
+  assert.equal(css.maxHeight, 'none');
+  assert.equal(h.win.document.activeElement, h.el('start-close'));
+  h.el('start-settings').focus();
+  h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { keyCode: 9, cancelable: true }));
+  assert.equal(h.win.document.activeElement, h.el('start-close'));
+  h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { keyCode: 9, shiftKey: true, cancelable: true }));
+  assert.equal(h.win.document.activeElement, h.el('start-settings'));
+  h.click('#start-close');
+  assert.equal(h.win.document.activeElement, h.el('btn-start'));
   h.win.close();
 });

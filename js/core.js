@@ -318,8 +318,6 @@
     }
     var count = document.getElementById('os-task-count');
     if (count) { count.innerHTML = openedApps.length + ' ouverte' + (openedApps.length === 1 ? '' : 's'); }
-    var desktopBtn = document.getElementById('btn-show-desktop');
-    if (desktopBtn) { desktopBtn.setAttribute('aria-pressed', currentAppId === 'home' ? 'true' : 'false'); }
   }
 
   function closeApp(appId) {
@@ -351,7 +349,9 @@
         if (app.id === 'home' || config.assignments[app.id] !== folder.id) { continue; }
         if (query && (app.title + ' ' + app.shortTitle + ' ' + folder.name).toLowerCase().indexOf(query) === -1) { continue; }
         entries += '<button type="button" class="start-app" data-start-app="' + app.id + '">' +
-          escapeHtml(app.title) + (openedApps.indexOf(app.id) !== -1 ? ' — ouverte' : '') + '</button>';
+          '<span class="start-app-icon" aria-hidden="true">' + escapeHtml(app.icon) + '</span>' +
+          '<span class="start-app-name">' + escapeHtml(app.title) +
+          (openedApps.indexOf(app.id) !== -1 ? '<span class="start-app-state">Ouverte</span>' : '') + '</span></button>';
         count++;
       }
       if (entries) { html += '<h3>' + escapeHtml(folder.name) + '</h3>' + entries; }
@@ -361,22 +361,23 @@
 
   function toggleStart(show) {
     var panel = document.getElementById('os-start-menu');
-    var backdrop = document.getElementById('start-backdrop');
     var button = document.getElementById('btn-start');
+    var wasOpen = startOpen;
     startOpen = typeof show === 'boolean' ? show : !startOpen;
     if (panel) { panel.style.display = startOpen ? 'block' : 'none'; }
-    if (backdrop) { backdrop.style.display = startOpen ? 'block' : 'none'; }
     if (button) { button.setAttribute('aria-expanded', startOpen ? 'true' : 'false'); }
-    if (startOpen) { renderStartApps(); }
+    if (startOpen) {
+      renderStartApps();
+      var closeButton = document.getElementById('start-close');
+      if (closeButton) { closeButton.focus(); }
+    } else if (wasOpen && button) { button.focus(); }
   }
 
   function bindShell() {
     var start = document.getElementById('btn-start');
     var search = document.getElementById('start-search');
     bindTap(start, function () { toggleStart(); });
-    bindTap(document.getElementById('start-backdrop'), function () { toggleStart(false); });
     bindTap(document.getElementById('start-close'), function () { toggleStart(false); if (start) { start.focus(); } });
-    bindTap(document.getElementById('btn-show-desktop'), function () { openApp('home'); });
     bindTap(document.getElementById('start-settings'), function () { openApp('settings'); });
     if (search) { search.addEventListener('input', renderStartApps, false); }
     bindTap(document.getElementById('start-app-list'), function (evt) {
@@ -397,6 +398,17 @@
       }
     });
     document.addEventListener('keydown', function (evt) {
+      if ((evt.keyCode || evt.which) === 9 && startOpen) {
+        var panel = document.getElementById('os-start-menu');
+        var controls = panel.querySelectorAll('button, input, a[href]');
+        var first = controls[0];
+        var last = controls[controls.length - 1];
+        if (evt.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+          evt.preventDefault(); last.focus();
+        } else if (!evt.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+          evt.preventDefault(); first.focus();
+        }
+      }
       if ((evt.keyCode || evt.which) === 27 && startOpen) { toggleStart(false); if (start) { start.focus(); } }
     }, false);
     document.addEventListener('ink-desktop-change', function () {
