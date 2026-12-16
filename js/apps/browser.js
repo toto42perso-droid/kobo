@@ -464,6 +464,11 @@
     shortTitle: 'Web',
     icon: '@',
     inDock: true,
-    init: initBrowser
+    init: initBrowser,
+    onClose: function () {
+      navigationId++;
+      if (activeXhr) { var xhr = activeXhr; activeXhr = null; xhr.abort(); }
+      els.status.textContent = 'Lecture interrompue à la fermeture. Utilisez Aller pour recharger.';
+    }
   });
 })(window, document);

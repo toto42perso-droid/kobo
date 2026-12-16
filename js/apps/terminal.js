@@ -250,6 +250,7 @@
     shortTitle: 'Term',
     icon: '⌘',
     inDock: false,
-    init: initWs
+    init: initWs,
+    onClose: disconnectSocket
   });
 })(window, document);

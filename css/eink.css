@@ -123,7 +123,7 @@ body.night-mode .chess-light {
   width: 100%;
   min-height: 100%;
   display: block;
-  padding-top: 78px;
+  padding-top: 90px;
   padding-bottom: 98px;
   background-color: #FFFFFF;
 }
@@ -137,7 +137,7 @@ body.night-mode .chess-light {
   left: 0;
   right: 0;
   z-index: 900;
-  height: 76px;
+  height: 84px;
   width: 100%;
   border-bottom: 3px solid #000000;
   padding: 8px 12px;
@@ -151,6 +151,9 @@ body.night-mode .chess-light {
 }
 
 .os-brand {
+  min-height: 60px;
+  min-width: 60px;
+  cursor: pointer;
   display: inline-block;
   vertical-align: middle;
   font-family: monospace;
@@ -257,56 +260,82 @@ body.night-mode .topbar-stat {
 /* ==========================================================================
    DOCK DE NAVIGATION INFÉRIEUR (TABLEAU CSS SOLIDE — ZÉRO BUG FLEXBOX)
    ========================================================================== */
+/* Barre des tâches : contrôles fixes + applications en défilement horizontal. */
 .dock {
   position: fixed;
   bottom: 0;
   left: 0;
-  right: 0;
   z-index: 900;
   width: 100%;
-  height: 92px;
+  height: 100px;
   border-top: 3px solid #000000;
   background-color: #FFFFFF;
-  padding: 6px 4px;
+  padding: 6px;
   display: table;
   table-layout: fixed;
 }
-
-.dock-btn {
+.taskbar-controls, .tasks-wrap, .task-count {
   display: table-cell;
   vertical-align: middle;
+}
+.taskbar-controls { width: 258px; white-space: nowrap; }
+.task-count { width: 102px; padding-left: 8px; text-align: center; font-size: 15px; }
+.shell-button, .task-switch, .task-close {
+  display: inline-block;
+  vertical-align: middle;
   min-width: 60px;
-  height: 76px;
-  padding: 4px 2px;
+  min-height: 64px;
+  border: 2px solid #000000;
+  border-radius: 0;
+  background-color: #FFFFFF;
+  color: #000000;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.shell-button { height: 74px; padding: 6px 12px; margin-right: 4px; }
+#btn-start { background-color: #000000; color: #FFFFFF; }
+#btn-show-desktop[aria-pressed="true"] { border-bottom-width: 6px; }
+.tasks { width: 100%; height: 82px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 3px; }
+.task-item { display: inline-block; margin-right: 6px; white-space: nowrap; }
+.task-switch { width: 128px; padding: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-close { width: 60px; margin-left: -2px; }
+.task-active .task-switch { background-color: #000000; color: #FFFFFF; }
+.task-active .task-close { border-bottom-width: 6px; }
+.tasks-empty { display: inline-block; padding: 20px 10px; font-size: 17px; }
+#os-shell { padding-bottom: 116px; }
+.start-backdrop { position: fixed; top: 0; bottom: 100px; left: 0; right: 0; z-index: 910; background-color: transparent; }
+.start-menu {
+  position: fixed;
+  left: 10px;
+  bottom: 110px;
+  z-index: 920;
+  width: 620px;
+  max-width: 96%;
+  max-height: 72%;
+  overflow-y: auto;
+  border: 3px solid #000000;
+  background-color: #FFFFFF;
+  color: #000000;
+  padding: 18px;
+}
+.start-heading { overflow: hidden; border-bottom: 3px solid #000000; margin-bottom: 14px; }
+.start-heading strong { display: inline-block; padding-top: 16px; }
+.start-heading .btn { float: right; }
+.start-menu h3 { font-size: 18px; margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #000000; }
+.start-app {
+  display: block;
+  text-align: left;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  margin: 4px 0;
   border: 2px solid #000000;
   background-color: #FFFFFF;
   color: #000000;
-  font-family: sans-serif;
-  font-size: 15px;
-  font-weight: bold;
-  text-align: center;
+  font: inherit;
   cursor: pointer;
-}
-
-.dock-btn .dock-icon {
-  display: block;
-  font-size: 22px;
-  line-height: 1.15;
-  margin-bottom: 2px;
-}
-
-.dock-btn .dock-label {
-  display: block;
-  font-size: 14px;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dock-btn.active {
-  background-color: #000000;
-  color: #FFFFFF;
 }
 
 /* ==========================================================================
@@ -1167,4 +1196,59 @@ body.night-mode .mines-open {
   .dock-btn .dock-label {
     font-size: 12px;
   }
+}
+
+/* Bureau organisé : tuiles et listes en flux classique pour anciens WebKit. */
+.desktop-header { padding: 16px 10px 12px; border-bottom: 3px solid #000000; margin-bottom: 22px; }
+.desktop-header h1 { font-size: 2em; line-height: 1.15; margin: 8px 0 12px; word-wrap: break-word; }
+.desktop-eyebrow { font-family: monospace; font-size: 15px; letter-spacing: 2px; margin: 0; }
+.desktop-header p { margin: 8px 0; }
+#home-content h2 { font-size: 1.15em; margin: 22px 10px 12px; }
+#home-message:not(:empty) { border: 2px solid #000000; padding: 12px; margin: 10px 0; }
+#home-content .launcher-tile { min-height: 162px; font-family: inherit; }
+.folder-tile { background-color: #EEEEEE; border-top: 8px solid #000000; }
+.folder-symbol { display: block; font: bold 28px monospace; margin-bottom: 8px; }
+.folder-count { display: block; font-size: 16px; margin: 6px 0; }
+.favorites-grid .launcher-tile { min-height: 144px; }
+.favorites-grid .launcher-tile-icon { font-size: 32px; }
+.desktop-hint { border-top: 2px solid #000000; margin-top: 28px; padding: 14px 10px; font-size: 17px; }
+.folder-breadcrumb h2 { display: inline-block; vertical-align: middle; }
+.organize-row { padding: 14px 0; border-top: 2px solid #000000; }
+.organize-row > label { display: block; font-weight: bold; margin-bottom: 8px; }
+.favorite-toggle { display: block; min-height: 60px; padding: 12px 4px; cursor: pointer; }
+.favorite-toggle input[type="checkbox"] { display: inline-block; width: 30px; height: 30px; min-height: 30px; margin: 0 10px 0 0; vertical-align: middle; }
+body.desktop-list #home-content .launcher-tile { display: block; width: 98%; min-height: 80px; text-align: left; margin: 0 1% 12px; padding: 14px 18px; }
+body.desktop-list .launcher-tile-icon, body.desktop-list .folder-symbol { float: left; width: 64px; margin-right: 14px; font-size: 28px; }
+body.desktop-list .launcher-tile { overflow: hidden; }
+body.density-compact #home-content .launcher-tile { min-height: 108px; padding: 10px; margin-bottom: 8px; }
+body.density-compact #home-content .launcher-tile-icon { font-size: 28px; margin-bottom: 4px; }
+body.desktop-list.density-compact #home-content .launcher-tile { min-height: 70px; }
+body.hide-descriptions .launcher-tile-desc { display: none; }
+body.type-serif, body.type-serif .btn, body.type-serif .launcher-tile { font-family: Georgia, serif; }
+body.type-sans, body.type-sans .btn, body.type-sans .launcher-tile { font-family: sans-serif; }
+button:focus, a:focus, input:focus, select:focus, textarea:focus { outline: 3px solid #000000; outline-offset: 2px; }
+body.night-mode .start-menu, body.night-mode .start-app,
+body.night-mode .shell-button, body.night-mode .task-switch, body.night-mode .task-close {
+  background-color: #000000; color: #FFFFFF; border-color: #FFFFFF;
+}
+body.night-mode #btn-start, body.night-mode .task-active .task-switch { background-color: #FFFFFF; color: #000000; }
+body.night-mode .folder-tile { background-color: #333333; border-color: #FFFFFF; }
+body.night-mode .desktop-header, body.night-mode .desktop-hint,
+body.night-mode .organize-row, body.night-mode .start-heading,
+body.night-mode .start-menu h3, body.night-mode #home-message { border-color: #FFFFFF; }
+body.night-mode button:focus, body.night-mode a:focus,
+body.night-mode input:focus, body.night-mode select:focus { outline-color: #FFFFFF; }
+@media screen and (max-width: 650px) {
+  .taskbar-controls { width: 206px; }
+  .task-count { display: none; }
+  .shell-button { font-size: 16px; padding: 6px 7px; }
+  .topbar-stat, .topbar-clock, .os-active-title { display: none; }
+  .btn-refresh-eink { font-size: 14px; padding: 6px; min-width: 60px; }
+  .topbar { padding-left: 6px; padding-right: 6px; }
+  .os-brand { margin-right: 0; padding: 8px; }
+  #home-content .launcher-tile { width: 46%; margin-left: 2%; margin-right: 2%; }
+  .desktop-header h1 { font-size: 1.5em; }
+}
+@media screen and (max-width: 380px) {
+  #home-content .launcher-tile { width: 98%; margin-left: 1%; margin-right: 1%; }
 }

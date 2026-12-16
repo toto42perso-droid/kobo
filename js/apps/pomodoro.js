@@ -123,6 +123,7 @@
     icon: '⏱',
     inDock: false,
     init: initPomodoro,
-    onShow: renderClock
+    onShow: renderClock,
+    onClose: stopLoop
   });
 })(window, document);

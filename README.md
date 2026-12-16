@@ -4,6 +4,16 @@
 
 Interface française pour liseuse (AppleWebKit/538.1, Linux ARMv7, écran cible 1080 × 1440). JavaScript applicatif ES5, XMLHttpRequest, aucun framework ni iframe. Le nom affiché est **Ink OS** ; les clés de stockage historiques sont conservées pour ne pas perdre les notes et réglages existants.
 
+## Bureau, menu Démarrer et personnalisation
+
+- **Accueil en dossiers** : Lire & s’informer, Internet & IA, Organisation, Loisirs et Système. Chaque dossier affiche son nombre d’applications. Les favoris sont des raccourcis distincts de la barre des tâches.
+- **Organiser les dossiers** : créer jusqu’à 12 dossiers, les renommer, déplacer les applications avec des listes tactiles et choisir les favoris. Supprimer un dossier range ses applications dans le premier dossier restant, sans effacer leurs données. Le dernier dossier ne peut pas être supprimé.
+- **Menu Démarrer** : toutes les applications classées selon les dossiers du bureau, recherche par nom ou dossier, accès aux réglages. Fermeture par le bouton Fermer, un appui à l’extérieur, Échap ou le lancement d’une application.
+- **Barre des tâches dynamique** : seules les applications ouvertes pendant la session y figurent. Un appui les remet au premier plan ; X les ferme. La barre défile horizontalement lorsqu’elle est remplie. Bureau masque les applications sans les fermer. Chaque rechargement commence sur le bureau avec une barre vide, même si une ancienne version restaurait la dernière application.
+- **Fermeture sans perte des brouillons** : les vues restent en mémoire jusqu’au rechargement. Les requêtes réseau en cours sont annulées, le minuteur est mis en pause et le terminal est déconnecté lorsqu’on les ferme ; simplement changer d’application ne les interrompt pas.
+- **Personnalisation** : nom du bureau, tuiles ou liste, densité confortable ou compacte, police avec ou sans empattements, descriptions visibles ou masquées. La taille globale et le mode nuit restent disponibles. Les choix et l’organisation sont enregistrés localement. Rétablir l’apparence conserve les dossiers, favoris et données.
+- Mise en page en flux classique, tableau CSS et éléments fixes ; zones tactiles d’au moins 60 px pour les nouveaux contrôles, sans animation ni dégradé.
+
 ## Changements fonctionnels
 
 - **Actualités Frandroid** : source unique `https://www.frandroid.com/feed`. Le déploiement télécharge le flux officiel et produit `data/frandroid.json`, servi depuis le même domaine que l’application. Une tâche planifiée relance cette copie environ chaque heure (GitHub peut retarder ses tâches planifiées). À chaque ouverture ou appui sur Actualiser, le lecteur recharge la dernière copie disponible ; ce n’est pas du temps réel. La date de collecte reste affichée. En cas d’absence de la copie, deux relais publics sont essayés. La copie précédente reste lisible en cas d’échec. Les titres et résumés sont attribués à Frandroid, avec un lien vers l’article original.
@@ -28,7 +38,7 @@ npm run check:es5
 python3 -m http.server 8080 --bind 0.0.0.0
 ```
 
-Les tests simulent les réponses réseau : météo à chaque ouverture, cache Frandroid, replis réseau, rendu sûr et liens du navigateur, accès Google, requête Gemini et démarrage complet des deux entrées. Ils ne remplacent pas une vérification sur l’appareil physique ni un test en direct des services tiers.
+Les tests simulent les réponses réseau : météo à chaque ouverture, cache Frandroid, replis réseau, rendu sûr et liens du navigateur, accès Google, requête Gemini, démarrage des deux entrées, gestion des tâches, menu Démarrer, dossiers, favoris, fermeture des applications et persistance de la personnalisation. Ils ne remplacent pas une vérification sur l’appareil physique ni un test en direct des services tiers.
 
 Pour générer une copie réelle du flux avec un accès réseau à Frandroid :
 
