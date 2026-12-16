@@ -47,7 +47,7 @@ jobs:
       - name: Prepare static artifact
         run: |
           mkdir -p _pages_artifact
-          cp index.html _pages_artifact/
+          cp index.html 404.html _pages_artifact/
           cp -r css js site data _pages_artifact/
           touch _pages_artifact/.nojekyll
 

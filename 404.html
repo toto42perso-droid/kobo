@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ink OS — Configuration</title>
+  <script>
+    (function () {
+      'use strict';
+      var match = /^(.*\/)setapi\/([^/]+)\/?$/.exec(window.location.pathname);
+      if (!match) { return; }
+      var base = window.location.protocol + '//' + window.location.host + match[1];
+      /* Ne charger aucune ressource tant que le secret figure dans le chemin. */
+      try { window.history.replaceState(null, '', base); } catch (ignore) {}
+      window.location.replace(base + '#setapi/' + match[2]);
+    })();
+  </script>
+</head>
+<body><h1>Ink OS</h1><p>Ouverture de la configuration… Si cette page reste affichée, vérifiez le lien ou revenez à la page d’accueil.</p></body>
+</html>
