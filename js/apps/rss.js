@@ -119,5 +119,8 @@
     window.InkOS.bindTap(document.getElementById('news-refresh'), refresh);
     render();
   }
-  window.InkOS.registerApp({ id: 'rss', title: 'Actualités Frandroid', shortTitle: 'Actus', icon: 'F', init: init, onShow: refresh });
+  window.InkOS.registerApp({ id: 'rss', title: 'Actualités Frandroid', shortTitle: 'Actus', icon: 'F', init: init, onShow: refresh, onClose: function () {
+    generation++;
+    if (activeXhr) { var xhr = activeXhr; activeXhr = null; xhr.abort(); }
+  } });
 })(window, document);

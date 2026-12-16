@@ -11,6 +11,8 @@
   var appOrder = [];
   var currentAppId = null;
   var clockTimer = null;
+  var openedApps = [];
+  var startOpen = false;
 
   var defaultState = {
     activeApp: 'home',
@@ -181,6 +183,13 @@
     if (osState.nightMode) {
       classes.push('night-mode');
     }
+    if (window.InkDesktop) {
+      var options = window.InkDesktop.getState().options;
+      classes.push('desktop-' + options.layout);
+      classes.push('density-' + options.density);
+      classes.push('type-' + options.fontFamily);
+      if (!options.showDescriptions) { classes.push('hide-descriptions'); }
+    }
     body.className = classes.join(' ');
   }
 
@@ -257,6 +266,7 @@
       init: appDef.init || function () {},
       onShow: appDef.onShow || function () {},
       onHide: appDef.onHide || function () {},
+      onClose: appDef.onClose || function () {},
       onResize: appDef.onResize || null
     };
     appOrder.push(appDef.id);
@@ -282,35 +292,121 @@
     return list;
   }
 
+  /* La barre ne contient que les applications réellement ouvertes cette session. */
   function buildDock() {
-    var dock = document.getElementById('os-dock');
-    if (!dock) {
-      return;
-    }
-    dock.innerHTML = '';
+    var tasks = document.getElementById('os-tasks');
+    if (!tasks) { return; }
+    var previousScroll = tasks.scrollLeft;
+    var html = '';
     var i;
-    for (i = 0; i < appOrder.length; i++) {
-      if (!appsRegistry[appOrder[i]].inDock) {
-        continue;
-      }
-      (function (appId) {
-        var app = appsRegistry[appId];
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'dock-btn-' + app.id;
-        btn.className = 'dock-btn';
-        btn.innerHTML =
-          '<span class="dock-icon">' + app.icon + '</span>' +
-          '<span class="dock-label">' + escapeHtml(app.shortTitle) + '</span>';
-        bindTap(btn, function () {
-          openApp(app.id);
-        });
-        dock.appendChild(btn);
-      })(appOrder[i]);
+    for (i = 0; i < openedApps.length; i++) {
+      var app = appsRegistry[openedApps[i]];
+      html += '<span class="task-item' + (currentAppId === app.id ? ' task-active' : '') + '">' +
+        '<button type="button" class="task-switch" data-task-open="' + app.id + '"' +
+        (currentAppId === app.id ? ' aria-current="page"' : '') + '>' + escapeHtml(app.shortTitle) + '</button>' +
+        '<button type="button" class="task-close" data-task-close="' + app.id +
+        '" aria-label="Fermer ' + escapeHtml(app.title) + '" title="Fermer ' + escapeHtml(app.title) + '">X</button></span>';
     }
+    tasks.innerHTML = html || '<span class="tasks-empty">Aucune application ouverte</span>';
+    tasks.scrollLeft = previousScroll;
+    var active = tasks.querySelector('.task-active');
+    if (active) {
+      if (active.offsetLeft < tasks.scrollLeft) { tasks.scrollLeft = active.offsetLeft; }
+      if (active.offsetLeft + active.offsetWidth > tasks.scrollLeft + tasks.clientWidth) {
+        tasks.scrollLeft = Math.max(0, active.offsetLeft + active.offsetWidth - tasks.clientWidth);
+      }
+    }
+    var count = document.getElementById('os-task-count');
+    if (count) { count.innerHTML = openedApps.length + ' ouverte' + (openedApps.length === 1 ? '' : 's'); }
+    var desktopBtn = document.getElementById('btn-show-desktop');
+    if (desktopBtn) { desktopBtn.setAttribute('aria-pressed', currentAppId === 'home' ? 'true' : 'false'); }
+  }
+
+  function closeApp(appId) {
+    var index = openedApps.indexOf(appId);
+    if (index === -1) { return; }
+    try { appsRegistry[appId].onClose(); } catch (e) {}
+    openedApps.splice(index, 1);
+    if (appId === currentAppId) {
+      openApp(openedApps.length ? openedApps[openedApps.length - 1] : 'home');
+    } else { buildDock(); }
+    /* Les vues restent initialisées pour préserver les brouillons et parties. */
+  }
+
+  function renderStartApps() {
+    var list = document.getElementById('start-app-list');
+    var search = document.getElementById('start-search');
+    if (!list || !window.InkDesktop) { return; }
+    var config = window.InkDesktop.getState();
+    var query = search ? search.value.toLowerCase().replace(/^\s+|\s+$/g, '') : '';
+    var html = '';
+    var count = 0;
+    var i;
+    var j;
+    for (i = 0; i < config.folders.length; i++) {
+      var folder = config.folders[i];
+      var entries = '';
+      for (j = 0; j < appOrder.length; j++) {
+        var app = appsRegistry[appOrder[j]];
+        if (app.id === 'home' || config.assignments[app.id] !== folder.id) { continue; }
+        if (query && (app.title + ' ' + app.shortTitle + ' ' + folder.name).toLowerCase().indexOf(query) === -1) { continue; }
+        entries += '<button type="button" class="start-app" data-start-app="' + app.id + '">' +
+          escapeHtml(app.title) + (openedApps.indexOf(app.id) !== -1 ? ' — ouverte' : '') + '</button>';
+        count++;
+      }
+      if (entries) { html += '<h3>' + escapeHtml(folder.name) + '</h3>' + entries; }
+    }
+    list.innerHTML = count ? html : '<p>Aucune application trouvée.</p>';
+  }
+
+  function toggleStart(show) {
+    var panel = document.getElementById('os-start-menu');
+    var backdrop = document.getElementById('start-backdrop');
+    var button = document.getElementById('btn-start');
+    startOpen = typeof show === 'boolean' ? show : !startOpen;
+    if (panel) { panel.style.display = startOpen ? 'block' : 'none'; }
+    if (backdrop) { backdrop.style.display = startOpen ? 'block' : 'none'; }
+    if (button) { button.setAttribute('aria-expanded', startOpen ? 'true' : 'false'); }
+    if (startOpen) { renderStartApps(); }
+  }
+
+  function bindShell() {
+    var start = document.getElementById('btn-start');
+    var search = document.getElementById('start-search');
+    bindTap(start, function () { toggleStart(); });
+    bindTap(document.getElementById('start-backdrop'), function () { toggleStart(false); });
+    bindTap(document.getElementById('start-close'), function () { toggleStart(false); if (start) { start.focus(); } });
+    bindTap(document.getElementById('btn-show-desktop'), function () { openApp('home'); });
+    bindTap(document.getElementById('start-settings'), function () { openApp('settings'); });
+    if (search) { search.addEventListener('input', renderStartApps, false); }
+    bindTap(document.getElementById('start-app-list'), function (evt) {
+      var node = evt.target;
+      while (node && node !== this) {
+        if (node.getAttribute && node.getAttribute('data-start-app')) { openApp(node.getAttribute('data-start-app')); break; }
+        node = node.parentNode;
+      }
+    });
+    bindTap(document.getElementById('os-tasks'), function (evt) {
+      var node = evt.target;
+      while (node && node !== this) {
+        if (node.getAttribute) {
+          if (node.getAttribute('data-task-open')) { openApp(node.getAttribute('data-task-open')); break; }
+          if (node.getAttribute('data-task-close')) { closeApp(node.getAttribute('data-task-close')); break; }
+        }
+        node = node.parentNode;
+      }
+    });
+    document.addEventListener('keydown', function (evt) {
+      if ((evt.keyCode || evt.which) === 27 && startOpen) { toggleStart(false); if (start) { start.focus(); } }
+    }, false);
+    document.addEventListener('ink-desktop-change', function () {
+      applyAppearance();
+      if (startOpen) { renderStartApps(); }
+    }, false);
   }
 
   function openApp(appId) {
+    toggleStart(false);
     if (!appsRegistry[appId]) {
       if (appOrder.length > 0) {
         appId = appOrder[0];
@@ -360,6 +456,8 @@
     osState.activeApp = appId;
     saveOsState();
 
+    if (appId !== 'home' && openedApps.indexOf(appId) === -1) { openedApps.push(appId); }
+    buildDock();
     targetApp.onShow();
     updateStorageIndicator();
     forceWebKitRepaint();
@@ -412,6 +510,7 @@
     loadOsState();
     applyAppearance();
     buildDock();
+    bindShell();
     updateClock();
     updateStorageIndicator();
 
@@ -440,13 +539,16 @@
       }
     }, false);
 
-    openApp(osState.activeApp || 'home');
+    openApp('home');
   }
 
   window.InkOS = {
     registerApp: registerApp,
     getRegisteredApps: getRegisteredApps,
     openApp: openApp,
+    closeApp: closeApp,
+    getOpenedApps: function () { return openedApps.slice(0); },
+    toggleStart: toggleStart,
     bindTap: bindTap,
     escapeHtml: escapeHtml,
     refreshEinkScreen: refreshEinkScreen,

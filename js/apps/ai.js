@@ -96,5 +96,8 @@
       updateGoogleLink(); status('Conversation et clé effacées.');
     });
   }
-  window.InkOS.registerApp({ id: 'ai', title: 'Google IA', shortTitle: 'IA', icon: 'G', init: init });
+  window.InkOS.registerApp({ id: 'ai', title: 'Google IA', shortTitle: 'IA', icon: 'G', init: init, onClose: function () {
+    if (activeXhr) { var xhr = activeXhr; activeXhr = null; xhr.abort(); }
+    status('Requête arrêtée à la fermeture.');
+  } });
 })(window, document);

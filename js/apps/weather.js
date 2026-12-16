@@ -222,6 +222,12 @@
     icon: '☀',
     inDock: false,
     init: initWeather,
+    onClose: function () {
+      var forecast = forecastXhr; var geocode = geocodeXhr;
+      forecastXhr = null; geocodeXhr = null;
+      if (forecast) { forecast.abort(); }
+      if (geocode) { geocode.abort(); }
+    },
     onShow: function () {
       if (geocodeXhr) { geocodeXhr.abort(); }
       fetchForecast(state.city, state.lat, state.lon);
