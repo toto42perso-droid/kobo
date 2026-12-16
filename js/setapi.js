@@ -22,9 +22,10 @@
     if (!state.credentials || typeof state.credentials !== 'object' || state.credentials instanceof Array) { state.credentials = {}; }
     state.credentials.puter = token;
     state.provider = 'puter';
+    state.puterModel = 'cognitivecomputations/dolphin-mistral-24b-venice-edition';
     state.remember = true;
     var saved = window.InkOS.saveJson('ai_state_v3', state);
-    message = saved ? 'Jeton Puter enregistré sur cet appareil. Il est mémorisé localement sans chiffrement. Vous pouvez envoyer une question.' :
+    message = saved ? 'Jeton Puter enregistré et modèle Dolphin sélectionné sur cet appareil. Le jeton est mémorisé localement sans chiffrement. Vous pouvez envoyer une question.' :
       'ÉCHEC de sauvegarde du jeton Puter : utilisable pour cette page seulement. Le stockage local est indisponible ou plein.';
   }
   token = '';
