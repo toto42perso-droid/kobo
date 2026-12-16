@@ -100,7 +100,15 @@
   function receiveAuth(event) {
     var data = event.data;
     if (event.origin !== PUTER_ORIGIN || !authPopup || event.source !== authPopup ||
-        !data || data.msg !== 'puter.token' || data.msg_id !== authId) { return; }
+        !data || typeof data !== 'object') { return; }
+    /* Avec no-referrer, Puter attend cette poignée de main pour connaître
+       l'origine de l'application. Ne renvoyer ni URL ni identifiant secret. */
+    if (data.msg === 'requestOrigin') {
+      try { authPopup.postMessage({ msg: 'originResponse' }, PUTER_ORIGIN); }
+      catch (ignore) { status('Échange avec la fenêtre Puter impossible. Fermez-la puis réessayez la connexion.'); }
+      return;
+    }
+    if (data.msg !== 'puter.token' || data.msg_id !== authId) { return; }
     var token = data.success && typeof data.token === 'string' ? data.token : '';
     cleanupAuth(true);
     if (!token || token.length > 16384) { status('Connexion Puter refusée ou annulée.'); return; }
