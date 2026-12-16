@@ -378,3 +378,103 @@ test('Puter origin handshake send failures are handled without exposing secrets'
   h.app.onClose();
   h.win.close();
 });
+
+test('Puter access verification uses whoami only, confirms a valid account, and keeps drafts and credentials', function () {
+  var h = harness('ai');
+  h.click('ai-puter-verify');
+  assert.equal(h.requests.length, 0);
+  h.el('ai-puter-token').value = 'test-access';
+  h.el('ai-question').value = 'Keep this draft';
+  h.click('ai-puter-verify');
+  var xhr = h.requests[0];
+  assert.equal(xhr.method, 'GET');
+  assert.equal(xhr.url, 'https://api.puter.com/whoami');
+  assert.equal(xhr.headers.Authorization, 'Bearer test-access');
+  assert.equal(xhr.withCredentials, true);
+  assert.equal(xhr.body, null);
+  xhr.respond(200, JSON.stringify({ uuid: 'test-user', username: 'private-name' }));
+  assert.match(h.el('ai-status').textContent, /Accès au compte Puter confirmé/);
+  assert.match(h.el('ai-status').textContent, /ne valide pas encore le modèle/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /test-access|private-name|test-user/);
+  assert.equal(h.el('ai-question').value, 'Keep this draft');
+  assert.equal(h.el('ai-puter-token').value, 'test-access');
+  assert.equal(h.el('ai-log').textContent, '');
+  h.win.close();
+});
+
+test('Puter access verification distinguishes known auth causes without revealing raw errors or retrying', function () {
+  [
+    { response: { code: 'reauth_required', reason: 'session_expired' }, text: /session a expiré/ },
+    { response: { error: { code: 'reauth_required', reason: 'session_revoked' } }, text: /session a été révoquée/ },
+    { response: { error: 'reauth_required' }, text: /exige une nouvelle connexion/ },
+    { response: { code: 'token_auth_failed' }, text: /ne reconnaît pas/ },
+    { response: { code: 'token_missing' }, text: /ne pas avoir reçu/ },
+    { response: { code: 'unknown-private', message: 'test-private-token' }, text: /refuse cet identifiant/ }
+  ].forEach(function (item) {
+    var h = harness('ai');
+    h.el('ai-puter-token').value = 'test-private-token';
+    h.click('ai-puter-verify');
+    item.response.private = 'test-private-token';
+    h.requests[0].respond(401, JSON.stringify(item.response));
+    assert.match(h.el('ai-status').textContent, item.text);
+    assert.doesNotMatch(h.el('ai-status').textContent, /test-private-token|unknown-private/);
+    assert.equal(h.requests.length, 1);
+    assert.equal(h.el('ai-puter-token').value, 'test-private-token');
+    h.win.close();
+  });
+});
+
+test('Puter access verification handles non-JSON, invalid success, network, timeout and stop', function () {
+  var h = harness('ai');
+  h.el('ai-puter-token').value = 'test-only';
+  h.click('ai-puter-verify'); h.requests[0].respond(200, '{}');
+  assert.match(h.el('ai-status').textContent, /accès non confirmé/);
+  h.click('ai-puter-verify'); h.requests[1].respond(200, '<html>private</html>');
+  assert.match(h.el('ai-status').textContent, /illisible/);
+  h.click('ai-puter-verify'); h.requests[2].respond(503, '<html>private</html>');
+  assert.match(h.el('ai-status').textContent, /503/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /private/);
+  h.click('ai-puter-verify'); h.requests[3].onerror();
+  assert.match(h.el('ai-status').textContent, /ne prouve pas/);
+  h.click('ai-puter-verify'); h.requests[4].ontimeout();
+  assert.match(h.el('ai-status').textContent, /délai dépassé/);
+  h.click('ai-puter-verify'); h.click('ai-stop');
+  assert.equal(h.requests[5].aborted, true);
+  h.requests[5].respond(200, '{"uuid":"late"}');
+  assert.match(h.el('ai-status').textContent, /arrêtée/);
+  h.win.close();
+});
+
+test('verification cannot duplicate an active request or submit a question', function () {
+  var h = harness('ai');
+  h.el('ai-puter-token').value = 'test-only';
+  h.el('ai-question').value = 'A question';
+  h.click('ai-puter-verify'); h.click('ai-puter-verify'); h.click('ai-send');
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].url, 'https://api.puter.com/whoami');
+  assert.equal(h.requests[0].body, null);
+  h.win.close();
+});
+
+test('AI calls explain recognized Puter authentication errors but never erase or resend the credential', function () {
+  var h = harness('ai');
+  h.el('ai-puter-token').value = 'private-credential';
+  h.el('ai-question').value = 'A question'; h.click('ai-send');
+  h.requests[0].respond(401, '{"code":"reauth_required","reason":"session_expired","reauth_token":"private-credential"}');
+  assert.match(h.el('ai-status').textContent, /session a expiré/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /private-credential/);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.el('ai-question').value, 'A question');
+  assert.equal(h.el('ai-puter-token').value, 'private-credential');
+  h.win.close();
+});
+
+test('Puter credentials with whitespace or Bearer prefix are rejected locally before any request', function () {
+  var h = harness('ai');
+  h.el('ai-question').value = 'A question';
+  h.el('ai-puter-token').value = 'Bearer test-only';
+  h.click('ai-send'); h.click('ai-puter-verify');
+  assert.equal(h.requests.length, 0);
+  assert.match(h.el('ai-status').textContent, /sans préfixe Bearer/);
+  h.win.close();
+});

@@ -165,6 +165,61 @@
     }
     return '';
   }
+  function puterAuthReason(responseText) {
+    var data;
+    try { data = JSON.parse(responseText); } catch (ignore) { return ''; }
+    if (!data || typeof data !== 'object') { return ''; }
+    /* Liste fermée : ne jamais afficher le message brut, qui peut contenir
+       un jeton, un identifiant ou des détails renvoyés par le serveur. */
+    var error = data.error && typeof data.error === 'object' ? data.error : data;
+    var code = error.code || (typeof data.error === 'string' ? data.error : data.code);
+    if (code === 'reauth_required') {
+      if (error.reason === 'session_expired') { return ' [reauth_required / session_expired] La session a expiré : reconnectez-vous à Puter pour obtenir un nouveau jeton.'; }
+      if (error.reason === 'session_revoked') { return ' [reauth_required / session_revoked] La session a été révoquée : reconnectez-vous à Puter.'; }
+      return ' [reauth_required] Puter exige une nouvelle connexion, même si cet identifiant fonctionnait auparavant.';
+    }
+    if (code === 'token_auth_failed') { return ' [token_auth_failed] Puter ne reconnaît pas cet identifiant. Utilisez un jeton Puter, et non une clé Gemini ou d’un autre fournisseur.'; }
+    if (code === 'token_missing') { return ' [token_missing] Puter indique ne pas avoir reçu de jeton d’authentification.'; }
+    return '';
+  }
+  function verifyPuter() {
+    if (activeXhr) { status('Une requête est déjà en cours. Arrêtez-la ou attendez sa fin avant de vérifier l’accès.'); return; }
+    var credential = els.token.value.replace(/^\s+|\s+$/g, '');
+    if (!credential) { status('Saisissez votre jeton Puter ou connectez votre compte avant la vérification.'); return; }
+    if (/[\s\x00-\x1f\x7f]/.test(credential)) { status('Format incorrect : collez seulement le jeton Puter, sans préfixe Bearer, espace ni retour à la ligne.'); return; }
+    var xhr = new window.XMLHttpRequest();
+    activeXhr = xhr;
+    status('Vérification de l’accès Puter, sans question ni appel au modèle IA...');
+    function finish(text) {
+      if (activeXhr !== xhr) { return; }
+      activeXhr = null; status(text);
+    }
+    try {
+      xhr.open('GET', 'https://api.puter.com/whoami', true);
+      xhr.timeout = 30000;
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Authorization', 'Bearer ' + credential);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || activeXhr !== xhr || xhr.status === 0) { return; }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          var reason = puterAuthReason(xhr.responseText);
+          finish('Vérification Puter HTTP ' + xhr.status + '.' + (reason ||
+            (xhr.status === 401 ? ' Puter refuse cet identifiant pour l’accès au compte. Vérifiez son origine ou reconnectez-vous. Ce test ne fait pas appel à Dolphin.' : ' L’accès au compte n’a pas pu être confirmé.')));
+          return;
+        }
+        try {
+          var data = JSON.parse(xhr.responseText);
+          if (!data || data.error || data.success === false || typeof data.uuid !== 'string' || !data.uuid) {
+            finish('Réponse de vérification Puter inattendue : accès non confirmé.'); return;
+          }
+          finish('Accès au compte Puter confirmé. Ce test ne valide pas encore le modèle Dolphin ni ses quotas. Vous pouvez envoyer une question pour tester l’IA.');
+        } catch (ignore) { finish('Réponse de vérification Puter illisible : accès non confirmé.'); }
+      };
+      xhr.onerror = function () { finish('Vérification Puter impossible : erreur réseau, TLS ou CORS. Cela ne prouve pas que le jeton est incorrect.'); };
+      xhr.ontimeout = function () { finish('Vérification Puter : délai dépassé. Aucun nouvel essai automatique.'); };
+      xhr.send(null);
+    } catch (ignoreSend) { finish('Vérification Puter impossible dans ce navigateur. Aucun identifiant n’a été affiché.'); }
+  }
   function send() {
     if (activeXhr) { return; }
     var provider = els.provider.value;
@@ -176,6 +231,7 @@
     if (!prompt) { status('Saisissez une question.'); return; }
     if (!credential) { status(isPuter ? 'Connectez votre compte Puter ou saisissez un jeton Puter avant d’envoyer.' : 'Saisissez votre clé API Gemini.'); return; }
     if (!isPuter && !/^[a-zA-Z0-9._-]+$/.test(model)) { status('Identifiant de modèle Gemini invalide.'); return; }
+    if (isPuter && /[\s\x00-\x1f\x7f]/.test(credential)) { status('Format incorrect : collez seulement le jeton Puter, sans préfixe Bearer, espace ni retour à la ligne.'); return; }
     saveAi();
     var messages = history.concat([{ role: 'user', content: prompt }]);
     var body;
@@ -214,6 +270,7 @@
         if (xhr.status < 200 || xhr.status >= 300) {
           var reason = xhr.status === 401 || xhr.status === 403 ? ' Reconnectez le compte ou vérifiez le jeton/la clé et les permissions.' :
             (xhr.status === 402 || xhr.status === 429 ? ' Vérifiez les quotas ou le solde du compte.' : ' Vérifiez la connexion et le modèle choisi.');
+          if (isPuter && (xhr.status === 401 || xhr.status === 403)) { reason = puterAuthReason(xhr.responseText) || ' Authentification refusée pour cet appel IA. Utilisez « Vérifier mon accès Puter » pour tester séparément l’accès au compte.'; }
           finish('Erreur ' + label + ' HTTP ' + xhr.status + '.' + reason); return;
         }
         try {
@@ -253,6 +310,7 @@
       '<select id="ai-provider"><option value="puter">Puter (compte Puter)</option><option value="gemini">Google Gemini (clé API)</option></select>' +
       '<div id="ai-puter-panel"><p>Puter fournit les modèles IA depuis votre compte, sans clé du fournisseur du modèle. La connexion, les quotas et les éventuels frais restent gérés par Puter.</p>' +
       '<button class="btn" type="button" id="ai-puter-connect">Se connecter à Puter</button>' +
+      '<button class="btn" type="button" id="ai-puter-verify">Vérifier mon accès Puter</button>' +
       '<label for="ai-puter-token" class="field-label">Jeton Puter (rempli après connexion, ou saisi depuis un appareil compatible)</label>' +
       '<input id="ai-puter-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">' +
       '<button class="btn" type="button" id="ai-token-show" aria-pressed="false">Afficher le jeton</button>' +
@@ -313,6 +371,7 @@
     loadAi(); displayProvider();
     // Native click keeps the explicit user gesture needed to open a sign-in window.
     document.getElementById('ai-puter-connect').addEventListener('click', connectPuter, false);
+    window.InkOS.bindTap(document.getElementById('ai-puter-verify'), verifyPuter);
     els.provider.addEventListener('change', updateProvider, false);
     window.InkOS.bindTap(els.send, send);
     window.InkOS.bindTap(document.getElementById('ai-stop'), function () { stop(); status('Attente arrêtée localement.'); });

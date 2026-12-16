@@ -97,3 +97,18 @@ navigateur sur le message. Ink OS ne répond qu’à l’origine exacte
 du jeton exige toujours l’identifiant de tentative correspondant. Références du
 protocole : `src/puter-js/src/index.js` et `src/gui/src/initgui.js` du dépôt
 [HeyPuter/puter](https://github.com/HeyPuter/puter).
+
+### Diagnostiquer Puter HTTP 401
+
+Dans **Assistant IA → Puter → Vérifier mon accès Puter**, un clic effectue
+uniquement `GET https://api.puter.com/whoami` avec `Authorization: Bearer …`,
+comme l’accès utilisateur du SDK officiel. Aucun prompt n’est envoyé au modèle.
+Une réussite confirme seulement l’accès au compte, pas les permissions,
+la disponibilité ni les quotas de Dolphin. Un échec réseau/TLS/CORS ne prouve
+pas que le jeton est incorrect. Les codes connus `reauth_required`,
+`token_auth_failed` et `token_missing` donnent un message ciblé ; aucun message
+serveur brut, identité ou jeton de réauthentification n’est affiché. Aucun essai
+automatique ni suppression d’identifiant ou de conversation n’est effectué.
+Une clé Gemini, OpenRouter ou d’un autre fournisseur n’est pas un jeton Puter.
+Ne jamais communiquer sa clé pour obtenir de l’aide ; indiquer seulement le
+résultat de la vérification et le service ayant délivré l’identifiant.
