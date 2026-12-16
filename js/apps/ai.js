@@ -558,6 +558,11 @@
       status('Conversation et identifiants effacés.');
     });
   }
+  document.addEventListener('ink-puter-credentials-changed', function () {
+    if (!els.provider) { return; }
+    stop(); loadAi(); displayProvider();
+    status('Identifiant importé depuis setapi. Consultez le résultat de vérification affiché au-dessus de l’assistant.');
+  }, false);
   window.InkOS.registerApp({ id: 'ai', title: 'Assistant IA · Puter', shortTitle: 'IA', icon: 'IA', init: init,
     onSave: saveAi,
     onClose: function () { closeLocalConnection(); saveAi(); stop(); els.copyValue.value = ''; els.copyPanel.style.display = 'none'; status('Attente arrêtée à la fermeture.'); }
