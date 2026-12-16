@@ -172,11 +172,8 @@
     }
     state.savedArticles.unshift({
       title: state.lastTitle,
-      extract: state.lastExtract.substring(0, 18000)
+      extract: state.lastExtract
     });
-    if (state.savedArticles.length > 10) {
-      state.savedArticles = state.savedArticles.slice(0, 10);
-    }
     saveWikiState();
     renderSavedBar();
     els.status.innerHTML = 'Article enregistré pour lecture hors-ligne !';

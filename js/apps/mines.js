@@ -17,6 +17,19 @@
   var won = false;
   var els = {};
 
+  function saveMines() {
+    if (mines.length === 81) { window.InkOS.saveJson('mines_state', { mines: mines, revealed: revealed, flagged: flagged,
+      counts: counts, flagMode: flagMode, gameOver: gameOver, won: won }); }
+  }
+  function loadMines() {
+    var saved = window.InkOS.loadJson('mines_state', null);
+    if (saved && saved.mines instanceof Array && saved.mines.length === 81 && saved.revealed instanceof Array &&
+        saved.revealed.length === 81 && saved.flagged instanceof Array && saved.flagged.length === 81 &&
+        saved.counts instanceof Array && saved.counts.length === 81) {
+      mines = saved.mines; revealed = saved.revealed; flagged = saved.flagged; counts = saved.counts;
+      flagMode = !!saved.flagMode; gameOver = !!saved.gameOver; won = !!saved.won; renderMines();
+    } else { newGame(); }
+  }
   function newGame() {
     mines = [];
     revealed = [];
@@ -125,6 +138,7 @@
   }
 
   function renderMines() {
+    saveMines();
     if (!els.cells) { return; }
     var flagsCount = 0;
     var i;
@@ -197,7 +211,7 @@
     });
     window.InkOS.bindTap(document.getElementById('mns-btn-new'), newGame);
 
-    newGame();
+    loadMines();
   }
 
   window.InkOS.registerApp({
@@ -206,6 +220,7 @@
     shortTitle: 'Démineur',
     icon: '✹',
     inDock: false,
-    init: initMines
+    init: initMines,
+    onSave: saveMines
   });
 })(window, document);

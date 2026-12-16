@@ -13,6 +13,11 @@
   var clockTimer = null;
   var openedApps = [];
   var startOpen = false;
+  var failedStorageKeys = {};
+  var savedAt = null;
+  var memoryValues = {};
+  var restoringSession = false;
+  var writesSuspended = false;
 
   var defaultState = {
     activeApp: 'home',
@@ -26,30 +31,71 @@
     nightMode: false
   };
 
+  function storageResult(key, success) {
+    if (success) { delete failedStorageKeys[key]; savedAt = new Date().getTime(); }
+    else { failedStorageKeys[key] = true; }
+    var warning = document.getElementById('os-save-warning');
+    if (!warning && document.body) {
+      warning = document.createElement('div'); warning.id = 'os-save-warning';
+      warning.setAttribute('role', 'alert'); document.body.appendChild(warning);
+    }
+    if (warning) {
+      var failed = Object.keys(failedStorageKeys).length > 0;
+      warning.style.display = failed ? 'block' : 'none';
+      warning.textContent = failed ? 'ÉCHEC DE SAUVEGARDE : stockage plein ou bloqué. Gardez cette page ouverte et exportez vos données dans Réglages.' : '';
+    }
+  }
+  function saveSession() {
+    if (!restoringSession) { saveJson('session_state', { opened: openedApps.slice(0), active: currentAppId || 'home' }); }
+  }
+  function saveAll() {
+    if (writesSuspended) { return true; }
+    var i;
+    for (i = 0; i < appOrder.length; i++) {
+      var app = appsRegistry[appOrder[i]];
+      if (app.initialized) {
+        try { app.onSave(); if (failedStorageKeys['app_' + app.id]) { storageResult('app_' + app.id, true); } } catch (e) { storageResult('app_' + app.id, false); }
+        if (window.InkPersistence) { window.InkPersistence.captureForms(app.id); }
+      }
+    }
+    saveSession();
+    return Object.keys(failedStorageKeys).length === 0;
+  }
   function safeGetItem(key) {
+    if (Object.prototype.hasOwnProperty.call(memoryValues, key)) { return memoryValues[key]; }
     try {
-      return window.localStorage.getItem(STORAGE_PREFIX + key);
+      var value = window.localStorage.getItem(STORAGE_PREFIX + key);
+      if (value !== null) { memoryValues[key] = value; }
+      return value;
     } catch (e) {
       return null;
     }
   }
 
   function safeSetItem(key, value) {
+    if (writesSuspended) { return true; }
+    memoryValues[key] = String(value);
     try {
       window.localStorage.setItem(STORAGE_PREFIX + key, value);
       updateStorageIndicator();
+      storageResult(key, true);
       return true;
     } catch (e) {
+      storageResult(key, false);
       return false;
     }
   }
 
   function safeRemoveItem(key) {
+    if (writesSuspended) { return true; }
+    delete memoryValues[key];
     try {
       window.localStorage.removeItem(STORAGE_PREFIX + key);
       updateStorageIndicator();
+      storageResult(key, true);
       return true;
     } catch (e) {
+      storageResult(key, false);
       return false;
     }
   }
@@ -71,10 +117,27 @@
       var serialized = JSON.stringify(data);
       return safeSetItem(key, serialized);
     } catch (e) {
+      storageResult(key, false);
       return false;
     }
   }
 
+  function getStoredRecords() {
+    var records = {};
+    var readable = true;
+    try {
+      var i;
+      for (i = 0; i < window.localStorage.length; i++) {
+        var key = window.localStorage.key(i);
+        if (key && key.indexOf(STORAGE_PREFIX) === 0) { records[key.substring(STORAGE_PREFIX.length)] = window.localStorage.getItem(key); }
+      }
+    } catch (e) { readable = false; }
+    var name;
+    for (name in memoryValues) {
+      if (Object.prototype.hasOwnProperty.call(memoryValues, name)) { records[name] = memoryValues[name]; }
+    }
+    return { records: records, readable: readable };
+  }
   function getStorageStats() {
     var totalChars = 0;
     var keyCount = 0;
@@ -267,6 +330,7 @@
       onShow: appDef.onShow || function () {},
       onHide: appDef.onHide || function () {},
       onClose: appDef.onClose || function () {},
+      onSave: appDef.onSave || function () {},
       onResize: appDef.onResize || null
     };
     appOrder.push(appDef.id);
@@ -323,11 +387,13 @@
   function closeApp(appId) {
     var index = openedApps.indexOf(appId);
     if (index === -1) { return; }
-    try { appsRegistry[appId].onClose(); } catch (e) {}
+    if (window.InkPersistence && appsRegistry[appId].initialized) { window.InkPersistence.captureForms(appId); }
+    try { appsRegistry[appId].onSave(); appsRegistry[appId].onClose(); } catch (e) {}
     openedApps.splice(index, 1);
     if (appId === currentAppId) {
       openApp(openedApps.length ? openedApps[openedApps.length - 1] : 'home');
     } else { buildDock(); }
+    saveSession();
     /* Les vues restent initialisées pour préserver les brouillons et parties. */
   }
 
@@ -428,6 +494,8 @@
     }
 
     if (currentAppId && appsRegistry[currentAppId] && currentAppId !== appId) {
+      try { appsRegistry[currentAppId].onSave(); } catch (saveError) { storageResult('app_' + currentAppId, false); }
+      if (window.InkPersistence) { window.InkPersistence.captureForms(currentAppId); }
       try {
         appsRegistry[currentAppId].onHide();
       } catch (e1) {}
@@ -462,6 +530,7 @@
       var container = document.getElementById('app-' + appId);
       targetApp.initialized = true;
       targetApp.init(container);
+      if (window.InkPersistence) { window.InkPersistence.restoreForms(appId); }
     }
 
     currentAppId = appId;
@@ -471,6 +540,7 @@
     if (appId !== 'home' && openedApps.indexOf(appId) === -1) { openedApps.push(appId); }
     buildDock();
     targetApp.onShow();
+    saveSession();
     updateStorageIndicator();
     forceWebKitRepaint();
   }
@@ -502,6 +572,8 @@
   }
 
   function resetAllData() {
+    writesSuspended = true;
+    memoryValues = {};
     try {
       var keysToDelete = [];
       var i;
@@ -551,7 +623,21 @@
       }
     }, false);
 
-    openApp('home');
+    var session = loadJson('session_state', null);
+    if (session && session.opened instanceof Array) {
+      var i;
+      for (i = 0; i < session.opened.length; i++) {
+        var id = session.opened[i];
+        if (typeof id === 'string' && appOrder.indexOf(id) !== -1 && id !== 'home' && openedApps.indexOf(id) === -1) { openedApps.push(id); }
+      }
+    }
+    restoringSession = true;
+    openApp(session && (session.active === 'home' || openedApps.indexOf(session.active) !== -1) ? session.active : 'home');
+    restoringSession = false;
+    saveSession();
+    window.addEventListener('pagehide', saveAll, false);
+    window.addEventListener('beforeunload', saveAll, false);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { saveAll(); } }, false);
   }
 
   window.InkOS = {
@@ -559,6 +645,11 @@
     getRegisteredApps: getRegisteredApps,
     openApp: openApp,
     closeApp: closeApp,
+    getCurrentAppId: function () { return currentAppId; },
+    saveAll: saveAll,
+    suspendSavingForReload: function () { writesSuspended = true; },
+    getStoredRecords: getStoredRecords,
+    getSaveStatus: function () { return { ok: Object.keys(failedStorageKeys).length === 0, failedKeys: Object.keys(failedStorageKeys), savedAt: savedAt }; },
     getOpenedApps: function () { return openedApps.slice(0); },
     toggleStart: toggleStart,
     bindTap: bindTap,

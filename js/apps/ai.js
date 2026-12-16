@@ -1,9 +1,12 @@
-/* IA Puter / Gemini en ES5 : aucun SDK moderne, jetons uniquement en mémoire. */
+/* IA Puter / Gemini en ES5 : aucun SDK moderne, sauvegarde locale et copie du jeton sur demande. */
 (function (window, document) {
   'use strict';
   var els = {};
   var activeXhr = null;
   var history = [];
+  var selectedProvider = 'puter';
+  var sessions = { puter: { history: [], draft: '' }, gemini: { history: [], draft: '' } };
+  var DEFAULT_MODEL = 'cognitivecomputations/dolphin-mistral-24b-venice-edition';
   var authPopup = null;
   var authId = '';
   var authTimer = null;
@@ -12,6 +15,80 @@
   var PUTER_API = 'https://api.puter.com/drivers/call';
 
   function status(text) { els.status.textContent = text; }
+  function renderHistory() {
+    els.log.innerHTML = '';
+    var i;
+    for (i = 0; i < history.length; i++) {
+      var block = document.createElement('div');
+      block.className = 'panel'; block.style.whiteSpace = 'pre-wrap';
+      block.appendChild(document.createTextNode((history[i].role === 'user' ? 'Vous' :
+        (selectedProvider === 'puter' ? 'Puter' : 'Google Gemini')) + ' :\n' + history[i].content));
+      els.log.appendChild(block);
+    }
+  }
+  function saveAi() {
+    if (!els.provider) { return true; }
+    sessions[selectedProvider] = { history: history, draft: els.input.value };
+    var data = { version: 1, provider: selectedProvider, sessions: sessions,
+      puterModel: els.puterModel.value, geminiModel: els.model.value,
+      remember: els.remember.checked };
+    if (data.remember) { data.credentials = { puter: els.token.value, gemini: els.key.value }; }
+    var saved = window.InkOS.saveJson('ai_state_v3', data);
+    els.saveStatus.textContent = saved ? 'Sauvegarde locale à jour.' :
+      'ÉCHEC de sauvegarde : stockage plein ou indisponible. Exportez vos données avant de quitter.';
+    return saved;
+  }
+  function loadAi() {
+    var saved = window.InkOS.loadJson('ai_state_v3', null);
+    if (!saved || typeof saved !== 'object') { return; }
+    var providers = ['puter', 'gemini'];
+    var i;
+    for (i = 0; i < providers.length; i++) {
+      var id = providers[i];
+      var source = saved.sessions && saved.sessions[id];
+      if (!source || typeof source !== 'object') { continue; }
+      var messages = [];
+      var j;
+      for (j = 0; source.history instanceof Array && j < source.history.length; j++) {
+        var message = source.history[j];
+        if (message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string') {
+          messages.push({ role: message.role, content: message.content });
+        }
+      }
+      sessions[id] = { history: messages, draft: typeof source.draft === 'string' ? source.draft : '' };
+    }
+    selectedProvider = saved.provider === 'gemini' ? 'gemini' : 'puter';
+    els.provider.value = selectedProvider;
+    els.puterModel.value = typeof saved.puterModel === 'string' ? saved.puterModel : DEFAULT_MODEL;
+    els.model.value = typeof saved.geminiModel === 'string' ? saved.geminiModel : 'gemini-2.5-flash';
+    els.remember.checked = saved.remember !== false;
+    if (els.remember.checked && saved.credentials) {
+      els.token.value = typeof saved.credentials.puter === 'string' ? saved.credentials.puter : '';
+      els.key.value = typeof saved.credentials.gemini === 'string' ? saved.credentials.gemini : '';
+    }
+  }
+  function displayProvider() {
+    var isPuter = selectedProvider === 'puter';
+    els.puterPanel.style.display = isPuter ? 'block' : 'none';
+    els.geminiPanel.style.display = isPuter ? 'none' : 'block';
+    els.send.textContent = isPuter ? 'Envoyer à Puter' : 'Envoyer à Gemini';
+    history = sessions[selectedProvider].history;
+    els.input.value = sessions[selectedProvider].draft;
+    renderHistory();
+  }
+  function copyCredential(field) {
+    if (!field.value) { status('Aucun identifiant à copier. Connectez le compte ou saisissez votre clé.'); return; }
+    els.copyPanel.style.display = 'block';
+    els.copyValue.value = field.value;
+    els.copyValue.focus(); els.copyValue.select();
+    if (els.copyValue.setSelectionRange) { els.copyValue.setSelectionRange(0, els.copyValue.value.length); }
+    var copied = false;
+    try { copied = !!document.execCommand && document.execCommand('copy'); } catch (e) {}
+    if (copied) {
+      els.copyValue.value = ''; els.copyPanel.style.display = 'none';
+      status('Identifiant copié. Ne le partagez pas : il permet d’utiliser votre compte.');
+    } else { status('Copie automatique non prise en charge. Le texte est sélectionné : utilisez Copier dans le menu du navigateur, puis Masquer.'); }
+  }
   function cleanupAuth(closePopup) {
     window.removeEventListener('message', receiveAuth, false);
     if (authTimer) { window.clearTimeout(authTimer); authTimer = null; }
@@ -28,6 +105,7 @@
     cleanupAuth(true);
     if (!token || token.length > 16384) { status('Connexion Puter refusée ou annulée.'); return; }
     els.token.value = token;
+    saveAi();
     status('Compte Puter connecté pour cette session. Vous pouvez envoyer votre question.');
   }
   function connectPuter() {
@@ -90,19 +168,20 @@
     if (!prompt) { status('Saisissez une question.'); return; }
     if (!credential) { status(isPuter ? 'Connectez votre compte Puter ou saisissez un jeton Puter avant d’envoyer.' : 'Saisissez votre clé API Gemini.'); return; }
     if (!isPuter && !/^[a-zA-Z0-9._-]+$/.test(model)) { status('Identifiant de modèle Gemini invalide.'); return; }
+    saveAi();
     var messages = history.concat([{ role: 'user', content: prompt }]);
     var body;
     var endpoint;
     var i;
     if (isPuter) {
-      var args = { messages: messages, stream: false };
+      var args = { messages: messages.slice(-13), stream: false };
       if (model) { args.model = model; }
       body = { interface: 'puter-chat-completion', driver: 'ai-chat', method: 'complete',
         test_mode: false, auth_token: credential, args: args };
       endpoint = PUTER_API;
     } else {
       var contents = [];
-      for (i = 0; i < messages.length; i++) {
+      for (i = Math.max(0, messages.length - 13); i < messages.length; i++) {
         contents.push({ role: messages[i].role === 'assistant' ? 'model' : 'user', parts: [{ text: messages[i].content }] });
       }
       body = { contents: contents };
@@ -142,12 +221,9 @@
             for (i = 0; parts && i < parts.length; i++) { if (typeof parts[i].text === 'string') { text += parts[i].text; } }
           }
           if (!text) { finish(label + ' n’a pas renvoyé de texte (filtrage ou format non pris en charge).'); return; }
-          history = messages.concat([{ role: 'assistant', content: text }]).slice(-12);
-          var block = document.createElement('div');
-          block.className = 'panel'; block.style.whiteSpace = 'pre-wrap';
-          block.appendChild(document.createTextNode('Vous : ' + prompt + '\n\n' + label + ' :\n' + text));
-          els.log.appendChild(block);
-          els.input.value = '';
+          history = messages.concat([{ role: 'assistant', content: text }]);
+          if (els.input.value === prompt) { els.input.value = ''; }
+          saveAi(); renderHistory();
           finish('Réponse ' + label + ' reçue.');
         } catch (e) { finish('Réponse ' + label + ' illisible.'); }
       };
@@ -157,12 +233,11 @@
     } catch (e) { finish('Impossible d’envoyer la requête vers ' + label + '.'); }
   }
   function updateProvider() {
-    stop(); history = []; els.log.innerHTML = '';
-    var isPuter = els.provider.value === 'puter';
-    els.puterPanel.style.display = isPuter ? 'block' : 'none';
-    els.geminiPanel.style.display = isPuter ? 'none' : 'block';
-    els.send.textContent = isPuter ? 'Envoyer à Puter' : 'Envoyer à Gemini';
-    status('Service sélectionné : ' + (isPuter ? 'Puter' : 'Google Gemini') + '. Conversation remise à zéro ; aucun historique transféré entre services.');
+    stop();
+    saveAi();
+    selectedProvider = els.provider.value === 'gemini' ? 'gemini' : 'puter';
+    displayProvider(); saveAi();
+    status('Conversation ' + (selectedProvider === 'puter' ? 'Puter' : 'Gemini') + ' restaurée. Les historiques restent séparés.');
   }
   function init(container) {
     container.innerHTML = '<div class="panel"><h2>Assistant IA</h2>' +
@@ -172,14 +247,22 @@
       '<button class="btn" type="button" id="ai-puter-connect">Se connecter à Puter</button>' +
       '<label for="ai-puter-token" class="field-label">Jeton Puter (rempli après connexion, ou saisi depuis un appareil compatible)</label>' +
       '<input id="ai-puter-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">' +
+      '<button class="btn" type="button" id="ai-token-show" aria-pressed="false">Afficher le jeton</button>' +
+      '<button class="btn" type="button" id="ai-token-copy">Copier mon jeton Puter</button>' +
       '<label for="ai-puter-model" class="field-label">Modèle Puter (facultatif)</label>' +
-      '<input id="ai-puter-model" type="text" placeholder="Vide : modèle par défaut de Puter" maxlength="160">' +
+      '<input id="ai-puter-model" type="text" value="' + DEFAULT_MODEL + '" maxlength="160">' +
       '<p>Si la page de connexion Puter ne fonctionne pas sur votre liseuse, utilisez un jeton obtenu sur un appareil récent. Ne partagez jamais ce jeton dans une conversation.</p></div>' +
       '<div id="ai-gemini-panel" style="display:none;"><label for="ai-key" class="field-label">Clé API Gemini</label>' +
       '<input id="ai-key" type="password" autocomplete="off">' +
+      '<button class="btn" type="button" id="ai-key-show" aria-pressed="false">Afficher la clé</button>' +
+      '<button class="btn" type="button" id="ai-key-copy">Copier ma clé Gemini</button>' +
       '<label for="ai-model" class="field-label">Modèle Gemini disponible sur votre compte</label>' +
       '<input id="ai-model" type="text" value="gemini-2.5-flash"></div>' +
-      '<p>Identifiants et conversation conservés uniquement en mémoire. Votre question et l’historique sont envoyés au service sélectionné uniquement après votre appui sur Envoyer. Aucun proxy public et aucun SDK moderne n’est chargé.</p>' +
+      '<p>Conversations, modèles et brouillons sauvegardés automatiquement sur cet appareil. Votre question et l’historique sont envoyés au service sélectionné uniquement après votre appui sur Envoyer. Aucun proxy public et aucun SDK moderne n’est chargé.</p>' +
+      '<label class="option-toggle"><input id="ai-remember" type="checkbox" checked> Mémoriser mes identifiants sur cet appareil</label>' +
+      '<p><strong>Attention : identifiants enregistrés sans chiffrement dans le stockage du navigateur. Toute personne ayant accès à ce navigateur peut les retrouver. Décochez pour les garder uniquement en mémoire.</strong></p>' +
+      '<p id="ai-save-status" role="status"></p>' +
+      '<div id="ai-copy-panel" style="display:none;"><label for="ai-copy-value">Copie manuelle — contenu sensible</label><textarea id="ai-copy-value" readonly data-draft-ignore="true"></textarea><button class="btn" type="button" id="ai-copy-hide">Masquer et vider la zone de copie</button></div>' +
       '<label for="ai-question" class="field-label">Votre question</label>' +
       '<textarea id="ai-question" rows="3" placeholder="Votre question..."></textarea>' +
       '<button class="btn btn-primary" type="button" id="ai-send">Envoyer à Puter</button>' +
@@ -187,6 +270,7 @@
       '<button class="btn" type="button" id="ai-clear">Effacer la conversation et les identifiants</button>' +
       '<p>Arrêter interrompt l’attente locale, sans garantir l’annulation du traitement ou de la facturation côté service.</p></div>' +
       '<div id="ai-status" class="status-strip" role="status" aria-live="polite">Prêt. Connectez votre compte Puter.</div><div id="ai-log"></div>';
+    container.setAttribute('data-draft-ignore', 'true');
     els.provider = document.getElementById('ai-provider');
     els.puterPanel = document.getElementById('ai-puter-panel');
     els.geminiPanel = document.getElementById('ai-gemini-panel');
@@ -195,17 +279,44 @@
     els.key = document.getElementById('ai-key'); els.model = document.getElementById('ai-model');
     els.input = document.getElementById('ai-question'); els.send = document.getElementById('ai-send');
     els.log = document.getElementById('ai-log'); els.status = document.getElementById('ai-status');
+    els.remember = document.getElementById('ai-remember');
+    els.saveStatus = document.getElementById('ai-save-status');
+    els.copyPanel = document.getElementById('ai-copy-panel');
+    els.copyValue = document.getElementById('ai-copy-value');
+    function credentialButtons(id, field, name) {
+      document.getElementById(id + '-copy').addEventListener('click', function () { copyCredential(field); }, false);
+      document.getElementById(id + '-show').addEventListener('click', function () {
+        var show = field.type === 'password'; field.type = show ? 'text' : 'password';
+        this.textContent = (show ? 'Masquer ' : 'Afficher ') + name;
+        this.setAttribute('aria-pressed', show ? 'true' : 'false');
+      }, false);
+    }
+    credentialButtons('ai-token', els.token, 'le jeton');
+    credentialButtons('ai-key', els.key, 'la clé');
+    document.getElementById('ai-copy-hide').addEventListener('click', function () {
+      els.copyValue.value = ''; els.copyPanel.style.display = 'none';
+    }, false);
+    container.addEventListener('input', function (event) {
+      if (event.target !== els.copyValue) { saveAi(); }
+    }, false);
+    container.addEventListener('change', function (event) {
+      if (event.target !== els.provider && event.target !== els.copyValue) { saveAi(); }
+    }, false);
+    loadAi(); displayProvider();
     // Native click keeps the explicit user gesture needed to open a sign-in window.
     document.getElementById('ai-puter-connect').addEventListener('click', connectPuter, false);
     els.provider.addEventListener('change', updateProvider, false);
     window.InkOS.bindTap(els.send, send);
     window.InkOS.bindTap(document.getElementById('ai-stop'), function () { stop(); status('Attente arrêtée localement.'); });
     window.InkOS.bindTap(document.getElementById('ai-clear'), function () {
-      stop(); history = []; els.token.value = ''; els.key.value = ''; els.input.value = ''; els.log.innerHTML = '';
+      stop(); history = []; sessions = { puter: { history: [], draft: '' }, gemini: { history: [], draft: '' } };
+      els.token.value = ''; els.key.value = ''; els.input.value = ''; els.log.innerHTML = '';
+      els.copyValue.value = ''; els.copyPanel.style.display = 'none'; saveAi();
       status('Conversation et identifiants effacés.');
     });
   }
   window.InkOS.registerApp({ id: 'ai', title: 'Assistant IA · Puter', shortTitle: 'IA', icon: 'IA', init: init,
-    onClose: function () { stop(); status('Attente arrêtée à la fermeture.'); }
+    onSave: saveAi,
+    onClose: function () { saveAi(); stop(); els.copyValue.value = ''; els.copyPanel.style.display = 'none'; status('Attente arrêtée à la fermeture.'); }
   });
 })(window, document);

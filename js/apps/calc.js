@@ -140,9 +140,6 @@
         state.expr = 'Erreur';
       } else {
         state.history.unshift(state.expr + ' = ' + res);
-        if (state.history.length > 12) {
-          state.history = state.history.slice(0, 12);
-        }
         state.expr = String(res);
       }
     } else {

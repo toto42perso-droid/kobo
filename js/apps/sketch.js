@@ -14,6 +14,7 @@
   var lastY = 0;
   var strokeSize = 4;
   var eraser = false;
+  var loadingSketch = false;
 
   function clearCanvasWhite() {
     if (!ctx || !canvas) { return; }
@@ -22,7 +23,8 @@
   }
 
   function saveSketch() {
-    if (!canvas) { return; }
+    window.InkOS.saveJson('sketch_tools', { strokeSize: strokeSize, eraser: eraser });
+    if (!canvas || loadingSketch) { return; }
     try {
       window.InkOS.setItem('sketch_png', canvas.toDataURL('image/png'));
     } catch (e) {}
@@ -33,10 +35,13 @@
     clearCanvasWhite();
     var dataUrl = window.InkOS.getItem('sketch_png');
     if (dataUrl) {
+      loadingSketch = true;
       var img = new window.Image();
       img.onload = function () {
         ctx.drawImage(img, 0, 0);
+        loadingSketch = false;
       };
+      img.onerror = function () { loadingSketch = false; };
       img.src = dataUrl;
     }
   }
@@ -96,6 +101,8 @@
   }
 
   function initSketch(container) {
+    var tools = window.InkOS.loadJson('sketch_tools', null);
+    if (tools) { strokeSize = Number(tools.strokeSize) || 4; eraser = !!tools.eraser; }
     container.innerHTML =
       '<div>' +
         '<div class="toolbar">' +
@@ -117,6 +124,7 @@
     var btnEraser = document.getElementById('sk-eraser');
 
     function updateToolButtons() {
+      window.InkOS.saveJson('sketch_tools', { strokeSize: strokeSize, eraser: eraser });
       btnThin.className = (!eraser && strokeSize <= 4) ? 'btn btn-active' : 'btn';
       btnBold.className = (!eraser && strokeSize > 4) ? 'btn btn-active' : 'btn';
       btnEraser.className = eraser ? 'btn btn-active' : 'btn';
@@ -149,6 +157,7 @@
     canvas.addEventListener('mousemove', moveDraw, false);
     window.addEventListener('mouseup', endDraw, false);
 
+    updateToolButtons();
     loadSketch();
   }
 
@@ -158,6 +167,7 @@
     shortTitle: 'Croquis',
     icon: '✒',
     inDock: false,
-    init: initSketch
+    init: initSketch,
+    onSave: saveSketch
   });
 })(window, document);

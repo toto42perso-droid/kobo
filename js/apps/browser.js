@@ -21,7 +21,8 @@
     useProxy: true,
     bookmarks: DEFAULT_BOOKMARKS.slice(0),
     history: [],
-    historyIndex: -1
+    historyIndex: -1,
+    lastText: ''
   };
 
   var activeXhr = null;
@@ -32,6 +33,9 @@
     var saved = window.InkOS.loadJson('browser_state', null);
     if (saved && typeof saved === 'object') {
       state.currentUrl = saved.currentUrl || state.currentUrl;
+      state.history = saved.history instanceof Array ? saved.history : [];
+      state.historyIndex = typeof saved.historyIndex === 'number' ? Math.min(state.history.length - 1, saved.historyIndex) : state.history.length - 1;
+      state.lastText = typeof saved.lastText === 'string' ? saved.lastText : '';
       state.corsProxy = (typeof saved.corsProxy === 'string') ? saved.corsProxy : state.corsProxy;
       state.useProxy = (typeof saved.useProxy === 'boolean') ? saved.useProxy : true;
       state.bookmarks = (saved.bookmarks && saved.bookmarks.length) ? saved.bookmarks : DEFAULT_BOOKMARKS.slice(0);
@@ -43,7 +47,7 @@
       currentUrl: state.currentUrl,
       corsProxy: state.corsProxy,
       useProxy: state.useProxy,
-      bookmarks: state.bookmarks
+      bookmarks: state.bookmarks, history: state.history, historyIndex: state.historyIndex, lastText: state.lastText
     });
   }
 
@@ -245,6 +249,8 @@
     }
 
     els.viewport.appendChild(container);
+    state.lastText = container.textContent || '';
+    saveBrowserState();
     els.viewport.scrollTop = 0;
   }
 
@@ -456,6 +462,11 @@
     });
 
     renderBookmarks();
+    if (state.lastText) {
+      els.viewport.textContent = state.lastText;
+      els.viewport.style.whiteSpace = 'pre-wrap';
+      els.status.textContent = 'Copie texte hors ligne restaurée. Aller recharge les liens et les données.';
+    }
   }
 
   window.InkOS.registerApp({
@@ -465,6 +476,7 @@
     icon: '@',
     inDock: true,
     init: initBrowser,
+    onSave: saveBrowserState,
     onClose: function () {
       navigationId++;
       if (activeXhr) { var xhr = activeXhr; activeXhr = null; xhr.abort(); }

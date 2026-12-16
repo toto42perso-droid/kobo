@@ -20,7 +20,7 @@ function shell(saved) {
   // Each helper click is a distinct physical action, beyond the touch/click debounce.
   win.Date = function () { return new RealDate(now); };
   Object.keys(saved || {}).forEach(function (key) { win.localStorage.setItem(PREFIX + key, JSON.stringify(saved[key])); });
-  ['js/core.js', 'js/desktop.js', 'js/apps/home.js', 'js/apps/settings.js'].forEach(function (path) {
+  ['js/core.js', 'js/persistence.js', 'js/desktop.js', 'js/apps/home.js', 'js/apps/settings.js'].forEach(function (path) {
     win.eval(fs.readFileSync(path, 'utf8'));
   });
   ['notes', 'browser', 'reader', 'rss', 'chess'].forEach(function (id) {

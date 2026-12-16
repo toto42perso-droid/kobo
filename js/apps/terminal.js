@@ -27,9 +27,6 @@
   }
 
   function saveWsState() {
-    if (state.logs.length > 80) {
-      state.logs = state.logs.slice(state.logs.length - 80);
-    }
     window.InkOS.saveJson('ws_state', state);
   }
 
