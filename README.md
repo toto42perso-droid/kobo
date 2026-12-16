@@ -136,3 +136,28 @@ Le stockage temporaire, le générateur sécurisé ou une sauvegarde défaillant
 annulent la navigation pour ne pas perdre les brouillons. Arrêter, fermer
 l’application ou lancer une autre connexion annule la récupération locale.
 Aucun appel IA ni nouvel essai automatique n’est déclenché par le retour.
+
+### Connexion sur l’ancien navigateur de la liseuse
+
+Les navigateurs WebKit antérieurs à 600 (hors UA Chromium, qui conserve un
+numéro WebKit ancien) et les navigateurs sans générateur aléatoire sécurisé
+utilisent un **mode de saisie locale**. Les deux boutons de connexion restent
+dans Ink OS, affichent l’aide et placent le curseur dans le champ du jeton.
+Ils utilisent la gestion tactile ES5 avec filtrage du défilement et dédoublonnage
+touch/clic ; le lien du deuxième bouton ne navigue pas après un clic synthétique.
+Le parcours popup et le parcours relais dans le même onglet restent accessibles
+sur les navigateurs récents. Une popup bloquée propose aussi la saisie locale.
+
+**Enregistrer et utiliser ce jeton** conserve les conversations et Gemini,
+rétablit Dolphin, respecte la case de mémorisation et signale tout échec de
+sauvegarde. Ce bouton ne vérifie pas l’authentification : utiliser ensuite
+**Vérifier mon accès Puter**. Un identifiant révoqué reste inutilisable.
+Le jeton doit provenir d’une connexion effectuée sur un appareil compatible.
+Aucun mot de passe Puter, proxy public ou SDK moderne n’est utilisé ici.
+
+Il s’agit de l’adaptation des contrôles et du parcours local d’Ink OS, **pas
+d’une réécriture de la page externe de Puter**. La compatibilité TLS/CORS des
+appels Puter et le fonctionnement sur liseuse physique restent à vérifier.
+Les tests simulent notamment l’UA Linux ARMv7 / AppleWebKit 538.1, l’absence de
+crypto, les gestes tactiles, le clic synthétique, la conservation des données
+et l’échec du stockage. Cela ne garantit pas une connexion directe au GUI Puter.
