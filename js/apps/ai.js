@@ -271,7 +271,7 @@
     return '';
   }
   function verifyPuter() {
-    if (activeXhr) { status('Une requête est déjà en cours. Arrêtez-la ou attendez sa fin avant de vérifier l’accès.'); return; }
+    if (activeXhr || tabAuthXhr) { status('Une requête est déjà en cours. Arrêtez-la ou attendez sa fin avant de vérifier l’accès.'); return; }
     var credential = els.token.value.replace(/^\s+|\s+$/g, '');
     if (!credential) { status('Saisissez votre jeton Puter ou connectez votre compte avant la vérification.'); return; }
     if (/[\s\x00-\x1f\x7f]/.test(credential)) { status('Format incorrect : collez seulement le jeton Puter, sans préfixe Bearer, espace ni retour à la ligne.'); return; }
@@ -309,7 +309,7 @@
     } catch (ignoreSend) { finish('Vérification Puter impossible dans ce navigateur. Aucun identifiant n’a été affiché.'); }
   }
   function send() {
-    if (activeXhr) { return; }
+    if (activeXhr || tabAuthXhr) { return; }
     var provider = els.provider.value;
     var isPuter = provider === 'puter';
     var label = isPuter ? 'Puter' : 'Google Gemini';

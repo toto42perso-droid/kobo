@@ -526,6 +526,7 @@ test('same-tab Puter return collects a token through the pinned relay once and n
   var pending = JSON.parse(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'));
   h.win.dispatchEvent(new h.win.Event('pageshow'));
   h.win.dispatchEvent(new h.win.Event('pageshow'));
+  h.click('ai-send'); h.click('ai-puter-verify');
   assert.equal(h.requests.length, 1);
   var xhr = h.requests[0];
   assert.equal(xhr.url, 'https://api.puter.com/login/wait');
