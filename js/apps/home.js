@@ -2,7 +2,7 @@
 (function (window, document) {
   'use strict';
   var els = {};
-  var currentFolder = '';
+  var currentFolder = (window.InkOS.loadJson('home_state', {}) || {}).folder || '';
   var editing = false;
   var DESCRIPTIONS = {
     browser: 'Pages Web en lecture texte', reader: 'Livres et documents', wiki: 'Encyclopédie',
@@ -65,6 +65,7 @@
     var j;
     for (i = 0; i < config.folders.length; i++) { if (config.folders[i].id === currentFolder) { folder = config.folders[i]; } }
     if (!folder) { currentFolder = ''; }
+    window.InkOS.saveJson('home_state', { folder: currentFolder });
     els.title.textContent = config.options.name;
     els.organize.setAttribute('aria-expanded', editing ? 'true' : 'false');
     els.organize.textContent = editing ? 'Terminer l’organisation' : 'Organiser les dossiers';

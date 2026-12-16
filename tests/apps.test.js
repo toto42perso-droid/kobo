@@ -4,7 +4,7 @@ var assert = require('node:assert/strict');
 var fs = require('node:fs');
 var JSDOM = require('jsdom').JSDOM;
 
-function harness(app, path) {
+function harness(app, path, initial) {
   var dom = new JSDOM('<div id="app"></div>', {
     url: 'https://example.test/' + (path || ''), runScripts: 'outside-only'
   });
@@ -15,7 +15,7 @@ function harness(app, path) {
   win.close = function () { closeWindow(); assert.deepEqual(errors, [], 'Uncaught browser errors'); };
   var apps = {};
   var requests = [];
-  var saved = {};
+  var saved = JSON.parse(JSON.stringify(initial || {}));
   win.InkOS = {
     registerApp: function (definition) { apps[definition.id] = definition; },
     escapeHtml: function (value) {
@@ -23,8 +23,8 @@ function harness(app, path) {
       div.textContent = String(value || '');
       return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     },
-    loadJson: function (key, fallback) { return saved[key] || fallback; },
-    saveJson: function (key, value) { saved[key] = value; },
+    loadJson: function (key, fallback) { return saved[key] ? win.JSON.parse(JSON.stringify(saved[key])) : fallback; },
+    saveJson: function (key, value) { saved[key] = JSON.parse(JSON.stringify(value)); return true; },
     bindTap: function (element, handler) { element.addEventListener('click', handler); }
   };
   function Xhr() { this.headers = {}; requests.push(this); }
@@ -127,7 +127,7 @@ test('browser supports old DOMParser implementations and ignores stale responses
   h.win.close();
 });
 
-test('Puter sends the verified driver envelope by XHR without persisting its token', function () {
+test('Puter sends the verified envelope and persists the token when remembering is enabled', function () {
   var h = harness('ai');
   h.el('ai-question').value = 'Bonjour';
   h.click('ai-send');
@@ -152,8 +152,8 @@ test('Puter sends the verified driver envelope by XHR without persisting its tok
   ] } } }));
   assert.match(h.el('ai-log').textContent, /Réponse/);
   assert.equal(h.el('ai-log').querySelectorAll('script').length, 0);
-  assert.deepEqual(h.saved, {});
-  assert.equal(h.win.localStorage.length, 0);
+  assert.equal(h.saved.ai_state_v3.credentials.puter, 'test-only');
+  assert.equal(h.saved.ai_state_v3.sessions.puter.history.length, 2);
   h.click('ai-clear');
   assert.equal(h.el('ai-puter-token').value, '');
   assert.equal(h.el('ai-log').textContent, '');
@@ -180,7 +180,7 @@ test('Gemini remains available without sending Puter conversation history or tok
   assert.doesNotMatch(h.requests[1].body, /puter-secret|Question Puter/);
   h.requests[1].respond(200, JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Gemini reply' }] } }] }));
   assert.match(h.el('ai-log').textContent, /Gemini reply/);
-  assert.deepEqual(h.saved, {});
+  assert.ok(h.saved.ai_state_v3);
   h.win.close();
 });
 
@@ -224,7 +224,7 @@ test('Puter sign-in accepts only its exact popup origin, source and attempt id',
   h.click('ai-clear');
   message('https://puter.com', popup, attempt);
   assert.equal(h.el('ai-puter-token').value, '');
-  assert.deepEqual(h.saved, {});
+  assert.ok(h.saved.ai_state_v3);
   h.win.close();
 });
 
@@ -257,4 +257,61 @@ test('both entrypoints load all renamed modules and version subresources', funct
     assert.doesNotMatch(dom.window.document.body.textContent, /kobo/i);
     win.close();
   });
+});
+
+test('AI credentials, separate full histories and unsent draft survive initialization', function () {
+  var h = harness('ai');
+  assert.equal(h.el('ai-puter-model').value, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
+  h.el('ai-puter-token').value = 'save-test';
+  h.el('ai-question').value = 'Question conservée';
+  h.click('ai-send');
+  h.requests[0].respond(200, '{"message":{"content":"Réponse conservée"}}');
+  h.el('ai-question').value = 'Brouillon suivant';
+  h.el('ai-question').dispatchEvent(new h.win.Event('input', { bubbles: true }));
+  var reboot = harness('ai', '', h.saved);
+  assert.equal(reboot.el('ai-question').value, 'Brouillon suivant');
+  assert.equal(reboot.el('ai-puter-token').value, 'save-test');
+  assert.match(reboot.el('ai-log').textContent, /Question conservée/);
+  assert.match(reboot.el('ai-log').textContent, /Réponse conservée/);
+  assert.equal(reboot.requests.length, 0);
+  reboot.el('ai-remember').checked = false;
+  reboot.el('ai-remember').dispatchEvent(new reboot.win.Event('change', { bubbles: true }));
+  assert.equal(typeof reboot.saved.ai_state_v3.credentials, 'undefined');
+  var privateReload = harness('ai', '', reboot.saved);
+  assert.equal(privateReload.el('ai-puter-token').value, '');
+  assert.equal(privateReload.el('ai-question').value, 'Brouillon suivant');
+  h.win.close(); reboot.win.close(); privateReload.win.close();
+});
+
+test('credential copy uses legacy user-gesture copy with honest manual fallback', function () {
+  var h = harness('ai'); h.el('ai-puter-token').value = 'copy-test';
+  h.win.document.execCommand = function (command) {
+    assert.equal(command, 'copy'); assert.equal(h.el('ai-copy-value').value, 'copy-test'); return true;
+  };
+  h.click('ai-token-copy');
+  assert.match(h.el('ai-status').textContent, /copié/);
+  assert.equal(h.el('ai-copy-value').value, '');
+  assert.equal(h.el('ai-puter-token').type, 'password');
+  h.win.document.execCommand = function () { return false; };
+  h.click('ai-token-copy');
+  assert.match(h.el('ai-status').textContent, /non prise en charge/);
+  assert.equal(h.el('ai-copy-panel').style.display, 'block');
+  assert.equal(h.el('ai-copy-value').selectionStart, 0);
+  assert.equal(h.el('ai-copy-value').selectionEnd, 'copy-test'.length);
+  h.click('ai-copy-hide');
+  assert.equal(h.el('ai-copy-value').value, '');
+  h.win.close();
+});
+
+test('full AI history is retained even when only recent exchanges are sent as context', function () {
+  var h = harness('ai'); h.el('ai-puter-token').value = 'test-context';
+  var i;
+  for (i = 0; i < 9; i++) {
+    h.el('ai-question').value = 'Question ' + i;
+    h.click('ai-send');
+    h.requests[i].respond(200, '{"message":{"content":"Reply"}}');
+  }
+  assert.equal(h.saved.ai_state_v3.sessions.puter.history.length, 18);
+  assert.equal(JSON.parse(h.requests[8].body).args.messages.length, 13);
+  h.win.close();
 });

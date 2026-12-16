@@ -13,6 +13,23 @@
   var modeLabel = 'Focus 25 min';
   var els = {};
 
+  function saveTimer() {
+    window.InkOS.saveJson('pomodoro_state', { remainingSec: remainingSec, sessionsDone: sessionsDone,
+      modeLabel: modeLabel, deadline: running ? new Date().getTime() + remainingSec * 1000 : null });
+  }
+  function loadTimer() {
+    var saved = window.InkOS.loadJson('pomodoro_state', null);
+    if (!saved || typeof saved.remainingSec !== 'number' || !isFinite(saved.remainingSec)) { return; }
+    remainingSec = Math.max(0, Math.floor(saved.remainingSec));
+    sessionsDone = typeof saved.sessionsDone === 'number' ? Math.max(0, saved.sessionsDone) : 0;
+    modeLabel = typeof saved.modeLabel === 'string' ? saved.modeLabel : modeLabel;
+    if (typeof saved.deadline === 'number' && saved.remainingSec > 0) {
+      remainingSec = Math.max(0, Math.ceil((saved.deadline - new Date().getTime()) / 1000));
+      if (remainingSec === 0) { sessionsDone++; }
+    }
+    running = false; /* Restauration en pause : reprise par un appui explicite. */
+    saveTimer();
+  }
   function pad2(n) {
     return n < 10 ? '0' + n : '' + n;
   }
@@ -40,13 +57,13 @@
       window.clearInterval(timerId);
       timerId = null;
     }
-    renderClock();
+    renderClock(); saveTimer();
   }
 
   function startLoop() {
     if (running) { return; }
     running = true;
-    renderClock();
+    renderClock(); saveTimer();
     timerId = window.setInterval(function () {
       if (remainingSec > 0) {
         remainingSec -= 1;
@@ -64,10 +81,11 @@
     stopLoop();
     remainingSec = minutes * 60;
     modeLabel = label;
-    renderClock();
+    renderClock(); saveTimer();
   }
 
   function initPomodoro(container) {
+    loadTimer();
     container.innerHTML =
       '<div>' +
         '<div class="status-strip" id="pomo-status"></div>' +
@@ -124,6 +142,7 @@
     inDock: false,
     init: initPomodoro,
     onShow: renderClock,
-    onClose: stopLoop
+    onClose: stopLoop,
+    onSave: saveTimer
   });
 })(window, document);
