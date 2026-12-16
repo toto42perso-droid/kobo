@@ -64,13 +64,14 @@ Le JSON généré et les dépendances ne sont pas versionnés. Le workflow Pages
 ### Configuration Puter par lien
 
 Ouvrir `https://toto42perso-droid.github.io/kobo/setapi/xxx` pour mémoriser
-`xxx` comme **jeton Puter** sur le navigateur qui ouvre le lien. Encoder le jeton
+`xxx` comme **jeton Puter** sur le navigateur qui ouvre le lien, uniquement
+après confirmation de l’accès par Puter. Encoder le jeton
 avec `encodeURIComponent` s’il comporte des caractères réservés. La route
 `/kobo/site/setapi/xxx` fonctionne aussi. L’assistant s’ouvre automatiquement ;
 le jeton Gemini, son modèle et les conversations existantes sont conservés.
-Chaque utilisation valide de `setapi` sélectionne Puter et rétablit son modèle
+Chaque import `setapi` accepté par Puter sélectionne Puter et rétablit son modèle
 `cognitivecomputations/dolphin-mistral-24b-venice-edition` (Dolphin), même si un
-autre modèle Puter avait été mémorisé. Un lien invalide ne change pas le modèle.
+autre modèle Puter avait été mémorisé. Un lien invalide ou refusé par Puter ne change pas le modèle.
 Le jeton Puter précédent est remplacé et la mémorisation locale est activée
 (stockage sans chiffrement). Un message distingue sauvegarde réussie et échec.
 
@@ -168,3 +169,25 @@ son propre champ de jeton, le bouton d’enregistrement, un résultat visible da
 l’écran et un bouton Fermer. Fermer (ou Échap) vide la saisie temporaire sans
 modifier le jeton actif. Fermer l’application nettoie aussi cet écran. Aucun
 jeton n’est automatiquement testé ou envoyé en ouvrant cet écran.
+
+### Protection contre le remplacement par un ancien lien setapi
+
+Après nettoyage de l’adresse, `setapi` effectue une seule vérification
+`GET https://api.puter.com/whoami`, directement chez Puter, avec le jeton exact
+reçu dans le lien. **L’identifiant existant n’est remplacé que si Puter confirme
+l’accès au compte.** Aucun appel au modèle n’est effectué par cet import.
+Une erreur HTTP (notamment `reauth_required / session_revoked`), un délai dépassé,
+un échec réseau/TLS/CORS ou une réponse inattendue laisse l’identifiant, le modèle
+et les conversations existants en place. Le message ne prétend pas qu’un échec
+réseau prouve l’invalidité du jeton. Les anciennes versions remplaçaient le jeton
+sans cette vérification : rouvrir un ancien lien pouvait réinstaller un jeton
+révoqué. Cette protection ne réactive pas les sessions révoquées par Puter.
+
+Les brouillons modifiés pendant la vérification sont conservés. Une modification
+manuelle des identifiants ou un départ de page annule l’import, afin qu’une
+réponse tardive ne remplace pas le choix de l’utilisateur. Les messages ne
+reflètent ni jeton, ni identité, ni réponse serveur brute. Une réussite vérifie
+le compte, pas encore les permissions, la disponibilité ou les quotas de Dolphin.
+Un test d’intégration compare aussi la requête IA complète après import URL à
+celle produite par la saisie manuelle : même jeton, corps, en-têtes et endpoint.
+La connexion avec un compte réel n’a pas été testée dans le sandbox.
