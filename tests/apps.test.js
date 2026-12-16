@@ -625,7 +625,7 @@ test('reader WebKit538 both connection controls handle touch once, stay local an
   var h = harness('ai', '', {}, null, 'reader');
   h.win.open = function () { throw new Error('No popup on the reader'); };
   var focused = 0;
-  h.el('ai-puter-token').focus = function () { focused++; };
+  h.el('ai-local-token').focus = function () { focused++; };
   ['ai-puter-connect', 'ai-puter-connect-tab'].forEach(function (id) {
     var button = h.el(id);
     assert.match(button.textContent, /jeton/);
@@ -651,7 +651,7 @@ test('reader WebKit538 both connection controls handle touch once, stay local an
 test('reader connection controls ignore scrolling gestures and handle a mouse or keyboard click', function () {
   var h = harness('ai', '', {}, null, 'reader');
   var focused = 0;
-  h.el('ai-puter-token').focus = function () { focused++; };
+  h.el('ai-local-token').focus = function () { focused++; };
   var button = h.el('ai-puter-connect');
   var start = new h.win.Event('touchstart');
   Object.defineProperty(start, 'touches', { value: [{ clientX: 20, clientY: 20 }] });
@@ -712,5 +712,66 @@ test('manual token entry rejects malformed values, respects remember choice and 
   h.el('ai-puter-token').value = 'test-token'; h.click('ai-puter-apply');
   assert.match(h.el('ai-status').textContent, /ÉCHEC de sauvegarde/);
   assert.equal(h.el('ai-puter-token').value, 'test-token');
+  h.win.close();
+});
+
+test('reader connection visibly opens a fullscreen dialog with its own input and close action', function () {
+  var h = harness('ai', '', {}, null, 'reader');
+  var dialog = h.el('ai-local-login');
+  assert.equal(dialog.style.display, 'none');
+  h.el('ai-puter-connect').focus();
+  h.click('ai-puter-connect');
+  assert.equal(dialog.style.display, 'block');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  assert.equal(h.win.document.activeElement, h.el('ai-local-token'));
+  assert.match(h.el('ai-local-status').textContent, /Connexion locale/);
+  h.el('ai-local-token').value = 'unsaved-private-token';
+  h.click('ai-local-close');
+  assert.equal(dialog.style.display, 'none');
+  assert.equal(h.el('ai-local-token').value, '');
+  assert.equal(h.el('ai-puter-token').value, '');
+  assert.equal(h.win.document.activeElement, h.el('ai-puter-connect'));
+  assert.equal(h.requests.length, 0);
+  var css = fs.readFileSync('css/eink.css', 'utf8');
+  assert.match(css, /\.reader-login-screen\s*\{[^}]*position:\s*fixed;[^}]*width:\s*100%;[^}]*height:\s*100%;/);
+  h.win.close();
+});
+
+test('dialog validation and save feedback are visible inside the dialog, not only below it', function () {
+  var h = harness('ai');
+  // Blocked popup uses the same dialog on a recent browser.
+  h.win.open = function () { return null; };
+  h.click('ai-puter-connect');
+  h.el('ai-puter-token').value = 'old-test-token';
+  h.el('ai-local-token').value = 'Bearer invalid';
+  h.click('ai-local-save');
+  assert.match(h.el('ai-local-status').textContent, /sans préfixe Bearer/);
+  assert.equal(h.el('ai-puter-token').value, 'old-test-token');
+  h.el('ai-local-token').value = 'new-dialog-token';
+  h.click('ai-local-save');
+  assert.equal(h.el('ai-puter-token').value, 'new-dialog-token');
+  assert.equal(h.el('ai-local-token').value, '');
+  assert.equal(h.saved.ai_state_v3.credentials.puter, 'new-dialog-token');
+  assert.match(h.el('ai-local-status').textContent, /enregistré localement/);
+  assert.match(h.el('ai-local-status').textContent, /ne valide pas/);
+  assert.doesNotMatch(h.el('ai-local-status').textContent, /new-dialog-token/);
+  assert.equal(h.requests.length, 0);
+  h.win.close();
+});
+
+test('reader dialog closes with Escape and is cleaned up when the app closes', function () {
+  var h = harness('ai');
+  h.win.open = function () { return null; };
+  h.click('ai-puter-connect');
+  h.el('ai-local-token').value = 'private-draft';
+  h.el('ai-local-login').dispatchEvent(new h.win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  assert.equal(h.el('ai-local-login').style.display, 'none');
+  assert.equal(h.el('ai-local-token').value, '');
+  h.click('ai-puter-connect');
+  h.el('ai-local-token').value = 'private-draft';
+  h.app.onClose();
+  assert.equal(h.el('ai-local-login').style.display, 'none');
+  assert.equal(h.el('ai-local-token').value, '');
   h.win.close();
 });
