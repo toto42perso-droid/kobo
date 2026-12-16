@@ -60,3 +60,28 @@ python3 scripts/frandroid.py data/frandroid.json
 ```
 
 Le JSON généré et les dépendances ne sont pas versionnés. Le workflow Pages valide le code, génère le flux puis déploie l’artefact. Si la récupération du flux échoue après trois essais, le workflow échoue sans remplacer le site en ligne par une liste vide. Activer GitHub Pages avec **GitHub Actions** comme source de publication.
+
+### Configuration Puter par lien
+
+Ouvrir `https://toto42perso-droid.github.io/kobo/setapi/xxx` pour mémoriser
+`xxx` comme **jeton Puter** sur le navigateur qui ouvre le lien. Encoder le jeton
+avec `encodeURIComponent` s’il comporte des caractères réservés. La route
+`/kobo/site/setapi/xxx` fonctionne aussi. L’assistant s’ouvre automatiquement ;
+le jeton Gemini, les modèles et les conversations existants sont conservés.
+Le jeton Puter précédent est remplacé et la mémorisation locale est activée
+(stockage sans chiffrement). Un message distingue sauvegarde réussie et échec.
+
+**Sécurité :** le chemin `/setapi/xxx` est envoyé au serveur GitHub Pages et peut
+être conservé dans les journaux ou l’historique synchronisé avant son nettoyage.
+Ne jamais partager ce lien, l’inscrire dans le dépôt ou y réutiliser un jeton exposé.
+La page 404 ne charge aucune ressource externe et retire le chemin sensible avant
+le transfert par fragment. L’application efface ensuite le fragment immédiatement,
+sans envoyer de requête d’IA. Ce nettoyage ne supprime pas les traces déjà créées.
+Préférer la saisie dans l’application, ou le format
+`https://toto42perso-droid.github.io/kobo/#setapi/xxx` : le fragment n’est pas envoyé
+au serveur HTTP (mais peut rester dans l’historique avant nettoyage).
+
+Sur GitHub Pages, la première requête à `/setapi/xxx` reçoit techniquement une
+réponse 404 ; la page 404 personnalisée effectue la configuration avec JavaScript.
+Un serveur local doit servir `404.html` pour les chemins inconnus pour tester
+cette forme ; la forme `/#setapi/xxx` fonctionne sur un serveur statique ordinaire.
