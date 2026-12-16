@@ -325,3 +325,56 @@ test('published sources never embed an account JWT and authId stays a nonce', fu
   });
   assert.equal(/var authId = '';/.test(fs.readFileSync('js/apps/ai.js', 'utf8')), true, 'authId doit être initialisé vide, pas avec un identifiant de compte.');
 });
+
+test('Puter no-referrer origin handshake replies only to the active trusted popup without secrets', function () {
+  var h = harness('ai', '?private=do-not-forward');
+  h.el('ai-puter-token').value = 'private-token';
+  var replies = [];
+  function popup() {
+    return { closed: false, close: function () { this.closed = true; }, postMessage: function (data, origin) { replies.push({ data: data, origin: origin }); } };
+  }
+  var first = popup();
+  var current = first;
+  var url;
+  h.win.open = function (value) { url = value; return current; };
+  function deliver(origin, source, data) {
+    h.win.dispatchEvent(new h.win.MessageEvent('message', { origin: origin, source: source, data: data }));
+  }
+  deliver('https://puter.com', first, { msg: 'requestOrigin' });
+  h.click('ai-puter-connect');
+  deliver('https://evil.example', first, { msg: 'requestOrigin' });
+  deliver('https://puter.com.evil.example', first, { msg: 'requestOrigin' });
+  deliver('https://puter.com', h.win, { msg: 'requestOrigin' });
+  deliver('https://puter.com', first, null);
+  deliver('https://puter.com', first, 'requestOrigin');
+  assert.equal(replies.length, 0);
+  deliver('https://puter.com', first, { msg: 'requestOrigin' });
+  assert.equal(replies.length, 1);
+  assert.equal(JSON.stringify(replies[0]), '{"data":{"msg":"originResponse"},"origin":"https://puter.com"}');
+  assert.equal(h.el('ai-puter-token').value, 'private-token');
+  assert.equal(h.requests.length, 0);
+  current = popup();
+  h.click('ai-puter-connect');
+  deliver('https://puter.com', first, { msg: 'requestOrigin' });
+  assert.equal(replies.length, 1);
+  deliver('https://puter.com', current, { msg: 'requestOrigin' });
+  assert.equal(replies.length, 2);
+  deliver('https://puter.com', current, { msg: 'puter.token', msg_id: new URL(url).searchParams.get('msg_id'), success: true, token: 'new-test-token' });
+  assert.equal(h.el('ai-puter-token').value, 'new-test-token');
+  deliver('https://puter.com', current, { msg: 'requestOrigin' });
+  assert.equal(replies.length, 2);
+  assert.equal(h.saved.ai_state_v3.credentials.puter, 'new-test-token');
+  h.win.close();
+});
+
+test('Puter origin handshake send failures are handled without exposing secrets', function () {
+  var h = harness('ai');
+  var popup = { closed: false, close: function () { this.closed = true; }, postMessage: function () { throw new Error('private-details'); } };
+  h.win.open = function () { return popup; };
+  h.click('ai-puter-connect');
+  h.win.dispatchEvent(new h.win.MessageEvent('message', { origin: 'https://puter.com', source: popup, data: { msg: 'requestOrigin' } }));
+  assert.match(h.el('ai-status').textContent, /Échange.*impossible/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /private-details/);
+  h.app.onClose();
+  h.win.close();
+});

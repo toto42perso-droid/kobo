@@ -85,3 +85,12 @@ Sur GitHub Pages, la première requête à `/setapi/xxx` reçoit techniquement u
 réponse 404 ; la page 404 personnalisée effectue la configuration avec JavaScript.
 Un serveur local doit servir `404.html` pour les chemins inconnus pour tester
 cette forme ; la forme `/#setapi/xxx` fonctionne sur un serveur statique ordinaire.
+
+La connexion Puter utilise aussi la poignée de main `requestOrigin` /
+`originResponse`, nécessaire lorsque `no-referrer` masque l’adresse du site.
+La réponse ne contient aucun jeton ni URL : Puter lit l’origine attestée par le
+navigateur sur le message. Ink OS ne répond qu’à l’origine exacte
+`https://puter.com` et à la fenêtre de connexion actuellement ouverte. La remise
+du jeton exige toujours l’identifiant de tentative correspondant. Références du
+protocole : `src/puter-js/src/index.js` et `src/gui/src/initgui.js` du dépôt
+[HeyPuter/puter](https://github.com/HeyPuter/puter).
