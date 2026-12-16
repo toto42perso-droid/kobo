@@ -31,7 +31,7 @@ test('setapi preserves conversations and Gemini, replaces Puter and cleans the U
   assert.equal(h.data().credentials.gemini, 'test-gemini');
   assert.equal(h.data().provider, 'puter');
   assert.equal(h.data().remember, true);
-  assert.equal(h.data().puterModel, 'custom');
+  assert.equal(h.data().puterModel, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
   assert.equal(JSON.stringify(h.data().sessions), JSON.stringify(old.sessions));
   h.win.InkApiSetup.finish();
   assert.deepEqual(h.opened, ['ai']);
@@ -42,9 +42,10 @@ test('setapi preserves conversations and Gemini, replaces Puter and cleans the U
 
 test('setapi validates malformed, empty, oversized and whitespace tokens without changing saved state', function () {
   ['', '%ZZ', '%20', 'abc%0Adef', new Array(16386).join('a')].forEach(function (token) {
-    var h = setup('#setapi/' + token, { credentials: { puter: 'existing' } });
+    var h = setup('#setapi/' + token, { credentials: { puter: 'existing' }, puterModel: 'keep-on-invalid' });
     assert.equal(h.writes(), 0);
     assert.equal(h.data().credentials.puter, 'existing');
+    assert.equal(h.data().puterModel, 'keep-on-invalid');
     assert.equal(h.win.location.hash, '');
     h.win.InkApiSetup.finish();
     assert.match(h.win.document.body.textContent, /non enregistré/);
@@ -89,6 +90,7 @@ test('real core and AI reload the URL-configured Puter token without a network r
   assert.equal(w.location.hash, '');
   var stored = w.localStorage.getItem('koboink_os_v1_ai_state_v3');
   assert.equal(JSON.parse(stored).credentials.puter, 'test-reload-token');
+  assert.equal(JSON.parse(stored).puterModel, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
   dom.window.close();
   var reload = new JSDOM('<section id="app-ai"></section>', { url: 'https://example.test/kobo/', runScripts: 'outside-only' });
   var r = reload.window;
@@ -98,5 +100,6 @@ test('real core and AI reload the URL-configured Puter token without a network r
   r.scrollTo = function () {};
   r.InkOS.openApp('ai');
   assert.equal(r.document.getElementById('ai-puter-token').value, 'test-reload-token');
+  assert.equal(r.document.getElementById('ai-puter-model').value, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
   reload.window.close();
 });

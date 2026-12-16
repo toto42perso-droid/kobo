@@ -67,7 +67,10 @@ Ouvrir `https://toto42perso-droid.github.io/kobo/setapi/xxx` pour mémoriser
 `xxx` comme **jeton Puter** sur le navigateur qui ouvre le lien. Encoder le jeton
 avec `encodeURIComponent` s’il comporte des caractères réservés. La route
 `/kobo/site/setapi/xxx` fonctionne aussi. L’assistant s’ouvre automatiquement ;
-le jeton Gemini, les modèles et les conversations existants sont conservés.
+le jeton Gemini, son modèle et les conversations existantes sont conservés.
+Chaque utilisation valide de `setapi` sélectionne Puter et rétablit son modèle
+`cognitivecomputations/dolphin-mistral-24b-venice-edition` (Dolphin), même si un
+autre modèle Puter avait été mémorisé. Un lien invalide ne change pas le modèle.
 Le jeton Puter précédent est remplacé et la mémorisation locale est activée
 (stockage sans chiffrement). Un message distingue sauvegarde réussie et échec.
 
