@@ -161,3 +161,10 @@ appels Puter et le fonctionnement sur liseuse physique restent à vérifier.
 Les tests simulent notamment l’UA Linux ARMv7 / AppleWebKit 538.1, l’absence de
 crypto, les gestes tactiles, le clic synthétique, la conservation des données
 et l’échec du stockage. Cela ne garantit pas une connexion directe au GUI Puter.
+
+Le mode liseuse ouvre désormais un **écran de saisie plein écran**, masqué avant
+l’appui, au lieu de simplement sélectionner un champ déjà visible. Il contient
+son propre champ de jeton, le bouton d’enregistrement, un résultat visible dans
+l’écran et un bouton Fermer. Fermer (ou Échap) vide la saisie temporaire sans
+modifier le jeton actif. Fermer l’application nettoie aussi cet écran. Aucun
+jeton n’est automatiquement testé ou envoyé en ouvrant cet écran.
