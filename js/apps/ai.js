@@ -8,7 +8,7 @@
   var sessions = { puter: { history: [], draft: '' }, gemini: { history: [], draft: '' } };
   var DEFAULT_MODEL = 'cognitivecomputations/dolphin-mistral-24b-venice-edition';
   var authPopup = null;
-  var authId = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InYyIn0.eyJ0IjoiYXUiLCJ2IjoiMiIsInV1IjoiWE15aFJ0cXdSS0cvdHZzK3c1VXlPUT09IiwiYXUiOiJXRVVnMFNDT1crYVRueldBMHI0czd3PT0iLCJzdSI6IjVySjMreUhzVENTWEQ5OGlTU0llWkE9PSIsImFpIjoiWE15aFJ0cXdSS0cvdHZzK3c1VXlPUT09IiwiaWF0IjoxNzk3NDI2Nzk3fQ.ReGqY7iSOwoXQAf_1FvQ9VcOAVh9aMxk56VwZgtAJgc';
+  var authId = '';
   var authTimer = null;
   var authPoll = null;
   var PUTER_ORIGIN = 'https://puter.com';

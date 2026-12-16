@@ -315,3 +315,13 @@ test('full AI history is retained even when only recent exchanges are sent as co
   assert.equal(JSON.parse(h.requests[8].body).args.messages.length, 13);
   h.win.close();
 });
+
+test('published sources never embed an account JWT and authId stays a nonce', function () {
+  var paths = ['index.html', 'site/index.html', 'js/core.js', 'js/desktop.js', 'js/persistence.js'];
+  fs.readdirSync('js/apps').forEach(function (name) { if (/\.js$/.test(name)) { paths.push('js/apps/' + name); } });
+  paths.forEach(function (path) {
+    var containsToken = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(fs.readFileSync(path, 'utf8'));
+    assert.equal(containsToken, false, 'Retirer le jeton de compte avant publication : ' + path);
+  });
+  assert.equal(/var authId = '';/.test(fs.readFileSync('js/apps/ai.js', 'utf8')), true, 'authId doit être initialisé vide, pas avec un identifiant de compte.');
+});
