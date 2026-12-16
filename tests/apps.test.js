@@ -4,11 +4,13 @@ var assert = require('node:assert/strict');
 var fs = require('node:fs');
 var JSDOM = require('jsdom').JSDOM;
 
-function harness(app, path, initial, pendingTabAuth) {
+function harness(app, path, initial, pendingTabAuth, device) {
   var dom = new JSDOM('<div id="app"></div>', {
     url: 'https://example.test/' + (path || ''), runScripts: 'outside-only'
   });
   var win = dom.window;
+  Object.defineProperty(win.navigator, 'userAgent', { value: device === 'reader' ? 'Mozilla/5.0 (Linux; U; armv7l) AppleWebKit/538.1' : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', configurable: true });
+  if (device === 'no-crypto') { Object.defineProperty(win, 'crypto', { value: undefined }); }
   if (pendingTabAuth) { win.sessionStorage.setItem('ink_puter_tab_auth_v1', JSON.stringify(pendingTabAuth)); }
   var errors = [];
   win.addEventListener('error', function (event) { errors.push(String(event.error || event.message)); event.preventDefault(); });
@@ -38,6 +40,12 @@ function harness(app, path, initial, pendingTabAuth) {
     this.onreadystatechange();
   };
   win.XMLHttpRequest = Xhr;
+  if (device === 'reader') {
+    var mockOS = win.InkOS;
+    win.eval(fs.readFileSync('js/core.js', 'utf8'));
+    mockOS.bindTap = win.InkOS.bindTap;
+    win.InkOS = mockOS;
+  }
   win.eval(fs.readFileSync('js/apps/' + app + '.js', 'utf8'));
   apps[app].init(win.document.getElementById('app'));
   return { win: win, app: apps[app], requests: requests, saved: saved,
@@ -610,5 +618,99 @@ test('same-tab navigation is cancelled when storage or saving is unavailable', f
   assert.equal(clickSameTab(h), false);
   assert.match(h.el('ai-status').textContent, /impossible/);
   assert.equal(h.requests.length, 0);
+  h.win.close();
+});
+
+test('reader WebKit538 both connection controls handle touch once, stay local and do not open Puter', function () {
+  var h = harness('ai', '', {}, null, 'reader');
+  h.win.open = function () { throw new Error('No popup on the reader'); };
+  var focused = 0;
+  h.el('ai-puter-token').focus = function () { focused++; };
+  ['ai-puter-connect', 'ai-puter-connect-tab'].forEach(function (id) {
+    var button = h.el(id);
+    assert.match(button.textContent, /jeton/);
+    var start = new h.win.Event('touchstart', { bubbles: true, cancelable: true });
+    Object.defineProperty(start, 'touches', { value: [{ clientX: 20, clientY: 20 }] });
+    button.dispatchEvent(start);
+    var end = new h.win.Event('touchend', { bubbles: true, cancelable: true });
+    Object.defineProperty(end, 'changedTouches', { value: [{ clientX: 21, clientY: 22 }] });
+    button.dispatchEvent(end);
+    assert.equal(end.defaultPrevented, true);
+    button.click();
+  });
+  assert.equal(focused, 2, 'Each touch + synthetic click must activate once');
+  assert.equal(h.win.location.href, 'https://example.test/');
+  assert.equal(h.el('ai-local-login').style.display, 'block');
+  assert.match(h.el('ai-status').textContent, /Connexion locale/);
+  assert.match(h.el('ai-local-login').textContent, /PC ou téléphone/);
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.win.sessionStorage.getItem('ink_puter_tab_auth_v1'), null);
+  h.win.close();
+});
+
+test('reader connection controls ignore scrolling gestures and handle a mouse or keyboard click', function () {
+  var h = harness('ai', '', {}, null, 'reader');
+  var focused = 0;
+  h.el('ai-puter-token').focus = function () { focused++; };
+  var button = h.el('ai-puter-connect');
+  var start = new h.win.Event('touchstart');
+  Object.defineProperty(start, 'touches', { value: [{ clientX: 20, clientY: 20 }] });
+  button.dispatchEvent(start);
+  var end = new h.win.Event('touchend');
+  Object.defineProperty(end, 'changedTouches', { value: [{ clientX: 20, clientY: 120 }] });
+  button.dispatchEvent(end);
+  assert.equal(focused, 0);
+  button.click();
+  assert.equal(focused, 1);
+  assert.equal(h.requests.length, 0);
+  h.win.close();
+});
+
+test('without secure randomness both connection buttons use local token entry instead of failing', function () {
+  var h = harness('ai', '', {}, null, 'no-crypto');
+  h.win.open = function () { throw new Error('No popup without secure randomness'); };
+  h.click('ai-puter-connect');
+  assert.equal(clickSameTab(h), false);
+  assert.equal(h.el('ai-local-login').style.display, 'block');
+  assert.equal(h.requests.length, 0);
+  h.win.close();
+});
+
+test('manual reader token activation restores Dolphin, preserves drafts and Gemini and does not claim authentication', function () {
+  var initial = { provider: 'puter', remember: true, puterModel: 'other-model', credentials: { puter: 'old-token', gemini: 'keep-gemini' }, sessions: { puter: { history: [{ role: 'user', content: 'Keep this history' }], draft: 'Keep draft' } } };
+  var h = harness('ai', '', { ai_state_v3: initial }, null, 'reader');
+  h.el('ai-puter-token').value = ' new-test-token ';
+  h.click('ai-puter-apply');
+  assert.equal(h.saved.ai_state_v3.credentials.puter, 'new-test-token');
+  assert.equal(h.saved.ai_state_v3.credentials.gemini, 'keep-gemini');
+  assert.equal(h.saved.ai_state_v3.puterModel, 'cognitivecomputations/dolphin-mistral-24b-venice-edition');
+  assert.equal(h.saved.ai_state_v3.sessions.puter.draft, 'Keep draft');
+  assert.equal(h.saved.ai_state_v3.sessions.puter.history[0].content, 'Keep this history');
+  assert.match(h.el('ai-status').textContent, /enregistré localement/);
+  assert.match(h.el('ai-status').textContent, /ne valide pas/);
+  assert.doesNotMatch(h.el('ai-status').textContent, /new-test-token/);
+  assert.equal(h.requests.length, 0);
+  h.win.close();
+});
+
+test('manual token entry rejects malformed values, respects remember choice and signals save failure', function () {
+  ['', 'Bearer test-token', new Array(16386).join('x')].forEach(function (token) {
+    var h = harness('ai');
+    h.el('ai-puter-token').value = token; h.click('ai-puter-apply');
+    assert.match(h.el('ai-status').textContent, /sans préfixe Bearer/);
+    assert.equal(h.requests.length, 0);
+    h.win.close();
+  });
+  var h = harness('ai');
+  h.el('ai-remember').checked = false;
+  h.el('ai-puter-token').value = 'test-token'; h.click('ai-puter-apply');
+  assert.equal(h.saved.ai_state_v3.credentials, undefined);
+  assert.match(h.el('ai-status').textContent, /mémoire seulement/);
+  h.win.close();
+  h = harness('ai');
+  h.win.InkOS.saveJson = function () { return false; };
+  h.el('ai-puter-token').value = 'test-token'; h.click('ai-puter-apply');
+  assert.match(h.el('ai-status').textContent, /ÉCHEC de sauvegarde/);
+  assert.equal(h.el('ai-puter-token').value, 'test-token');
   h.win.close();
 });

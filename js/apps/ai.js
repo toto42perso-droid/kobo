@@ -118,7 +118,44 @@
     saveAi();
     status('Compte Puter connecté pour cette session. Vous pouvez envoyer votre question.');
   }
+  function localConnectionRequired() {
+    var agent = window.navigator.userAgent || '';
+    var webkit = /AppleWebKit\/(\d+(?:\.\d+)?)/.exec(agent);
+    /* Le navigateur WebKit 538 de la liseuse ne peut pas exécuter le GUI
+       moderne de Puter. Ne pas lui ouvrir une page blanche. */
+    /* Chromium conserve 537.36 dans son UA même sur les versions récentes. */
+    if (webkit && parseFloat(webkit[1]) < 600 && !/(Chrome|Chromium|CriOS|Edg|OPR)\//.test(agent)) { return true; }
+    try {
+      var crypto = window.crypto || window.msCrypto || window.webkitCrypto;
+      return !crypto || !crypto.getRandomValues || !window.Uint32Array;
+    } catch (ignore) { return true; }
+  }
+  function showLocalConnection(reason) {
+    stop();
+    els.localLogin.style.display = 'block';
+    status((reason ? reason + ' ' : '') + 'Connexion locale : saisissez un nouveau jeton Puter obtenu sur PC ou téléphone, puis appuyez sur « Enregistrer et utiliser ce jeton ». Un jeton révoqué doit être remplacé.');
+    try {
+      els.token.focus();
+      if (els.token.scrollIntoView) { els.token.scrollIntoView(false); }
+    } catch (ignore) {}
+  }
+  function applyLocalToken() {
+    var token = els.token.value.replace(/^\s+|\s+$/g, '');
+    if (!token || token.length > 16384 || /[\s\x00-\x1f\x7f]/.test(token)) {
+      status('Saisissez seulement un jeton Puter valide, sans préfixe Bearer ni espace.'); return;
+    }
+    stop();
+    els.token.value = token;
+    selectedProvider = 'puter'; els.provider.value = 'puter';
+    els.puterModel.value = DEFAULT_MODEL;
+    displayProvider();
+    var saved = saveAi();
+    status(!saved ? 'ÉCHEC de sauvegarde : jeton disponible pour cette page seulement. Exportez vos données avant de fermer.' :
+      (els.remember.checked ? 'Jeton enregistré localement sans chiffrement et modèle Dolphin sélectionné. ' : 'Jeton conservé en mémoire seulement et modèle Dolphin sélectionné. ') +
+      'Utilisez « Vérifier mon accès Puter » : enregistrer ne valide pas l’accès au compte et ne réactive pas une session révoquée.');
+  }
   function connectPuter() {
+    if (localConnectionRequired()) { showLocalConnection('Navigateur ancien ou connexion sécurisée automatique indisponible.'); return; }
     clearTabAuth();
     cleanupAuth(true);
     var crypto = window.crypto || window.msCrypto || window.webkitCrypto;
@@ -132,7 +169,7 @@
       window.addEventListener('message', receiveAuth, false);
       authPopup = window.open(PUTER_ORIGIN + '/action/sign-in?embedded_in_popup=true&request_auth=true&msg_id=' +
         encodeURIComponent(authId), 'InkPuterSignIn', 'width=600,height=700');
-      if (!authPopup) { cleanupAuth(false); status('Fenêtre de connexion bloquée. Autorisez les fenêtres de connexion ou saisissez un jeton Puter.'); return; }
+      if (!authPopup) { cleanupAuth(false); showLocalConnection('Fenêtre de connexion bloquée.'); return; }
       status('Terminez la connexion dans la fenêtre Puter. Si cette page est incompatible avec la liseuse, utilisez un jeton obtenu sur un appareil récent.');
       authTimer = window.setTimeout(function () {
         cleanupAuth(true); status('Connexion Puter expirée après deux minutes. Réessayez ou saisissez un jeton.');
@@ -147,6 +184,7 @@
     try { window.sessionStorage.removeItem(TAB_AUTH_KEY); } catch (ignore) {}
   }
   function connectPuterInTab(event) {
+    if (localConnectionRequired()) { event.preventDefault(); showLocalConnection('Connexion sans quitter Ink OS.'); return; }
     /* Le lien natif navigue dans _self et ne transmet que l'origine HTTP,
        jamais le chemin, le fragment ou les paramètres de la page. */
     stop();
@@ -399,10 +437,12 @@
       '<div id="ai-puter-panel"><p>Puter fournit les modèles IA depuis votre compte, sans clé du fournisseur du modèle. La connexion, les quotas et les éventuels frais restent gérés par Puter.</p>' +
       '<button class="btn" type="button" id="ai-puter-connect">Se connecter à Puter</button>' +
       '<a class="btn" role="button" id="ai-puter-connect-tab" href="https://puter.com/" target="_self" referrerpolicy="origin">Se connecter dans cet onglet</a>' +
-      '<p>Dans cet onglet : connectez-vous sur Puter, puis utilisez Précédent pour revenir rapidement à Ink OS. Le retour tente de récupérer le jeton sans fenêtre séparée. Ce parcours dépend du relais Puter ; en cas d’échec, l’ancien identifiant est conservé.</p>' +
+      '<div id="ai-local-login" class="panel" style="display:none;"><strong>Connexion compatible liseuse, sans fenêtre externe</strong><p>La page Puter peut être incompatible avec cet ancien navigateur. Sur PC ou téléphone, connectez-vous à Puter depuis Ink OS, vérifiez l’accès puis copiez le nouveau jeton. Sur cette liseuse, saisissez-le dans le champ ci-dessous et appuyez sur Enregistrer et utiliser ce jeton. Aucun mot de passe Puter n’est demandé ici. Ne partagez pas le jeton.</p><p>Alternative : ouvrez sur la liseuse l’adresse du site suivie de /#setapi/VOTRE_JETON. Ce lien est sensible. La connexion locale ne répare pas les sessions révoquées.</p></div>' +
+      '<p id="ai-tab-login-help">Dans cet onglet : connectez-vous sur Puter, puis utilisez Précédent pour revenir rapidement à Ink OS. Le retour tente de récupérer le jeton sans fenêtre séparée. Ce parcours dépend du relais Puter ; en cas d’échec, l’ancien identifiant est conservé.</p>' +
       '<button class="btn" type="button" id="ai-puter-verify">Vérifier mon accès Puter</button>' +
       '<label for="ai-puter-token" class="field-label">Jeton Puter (rempli après connexion, ou saisi depuis un appareil compatible)</label>' +
       '<input id="ai-puter-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">' +
+      '<button class="btn btn-block" type="button" id="ai-puter-apply">Enregistrer et utiliser ce jeton</button>' +
       '<button class="btn" type="button" id="ai-token-show" aria-pressed="false">Afficher le jeton</button>' +
       '<button class="btn" type="button" id="ai-token-copy">Copier mon jeton Puter</button>' +
       '<label for="ai-puter-model" class="field-label">Modèle Puter (facultatif)</label>' +
@@ -432,6 +472,7 @@
     els.geminiPanel = document.getElementById('ai-gemini-panel');
     els.token = document.getElementById('ai-puter-token');
     els.puterModel = document.getElementById('ai-puter-model');
+    els.localLogin = document.getElementById('ai-local-login');
     els.key = document.getElementById('ai-key'); els.model = document.getElementById('ai-model');
     els.input = document.getElementById('ai-question'); els.send = document.getElementById('ai-send');
     els.log = document.getElementById('ai-log'); els.status = document.getElementById('ai-status');
@@ -459,9 +500,25 @@
       if (event.target !== els.provider && event.target !== els.copyValue) { saveAi(); }
     }, false);
     loadAi(); displayProvider();
-    // Native click keeps the explicit user gesture needed to open a sign-in window.
-    document.getElementById('ai-puter-connect').addEventListener('click', connectPuter, false);
-    document.getElementById('ai-puter-connect-tab').addEventListener('click', connectPuterInTab, false);
+    var popupButton = document.getElementById('ai-puter-connect');
+    var tabButton = document.getElementById('ai-puter-connect-tab');
+    if (localConnectionRequired()) {
+      els.localLogin.style.display = 'block';
+      popupButton.textContent = 'Connexion liseuse : saisir un jeton';
+      tabButton.textContent = 'Connexion dans cet écran : saisir un jeton';
+      tabButton.setAttribute('href', '#ai-puter-token');
+      document.getElementById('ai-tab-login-help').textContent = 'Mode liseuse : les deux boutons restent dans Ink OS. Ils ouvrent la saisie locale au lieu de charger la page moderne de Puter.';
+      var localTap = function (event) { event.preventDefault(); showLocalConnection('Mode liseuse, sans fenêtre externe.'); };
+      window.InkOS.bindTap(popupButton, localTap);
+      window.InkOS.bindTap(tabButton, localTap);
+      /* Le click synthétique suivant touchend ne doit jamais naviguer. */
+      tabButton.addEventListener('click', function (event) { event.preventDefault(); }, false);
+    } else {
+      // Native click preserves the user gesture for browser sign-in.
+      popupButton.addEventListener('click', connectPuter, false);
+      tabButton.addEventListener('click', connectPuterInTab, false);
+    }
+    window.InkOS.bindTap(document.getElementById('ai-puter-apply'), applyLocalToken);
     window.addEventListener('pageshow', resumePuterInTab, false);
     resumePuterInTab();
     window.InkOS.bindTap(document.getElementById('ai-puter-verify'), verifyPuter);
