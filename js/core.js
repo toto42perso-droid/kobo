@@ -10,9 +10,7 @@
   var appsRegistry = {};
   var appOrder = [];
   var currentAppId = null;
-  var clockTimer = null;
   var openedApps = [];
-  var startOpen = false;
   var failedStorageKeys = {};
   var savedAt = null;
   var memoryValues = {};
@@ -180,16 +178,6 @@
     return num < 10 ? '0' + num : '' + num;
   }
 
-  function updateClock() {
-    var el = document.getElementById('os-clock');
-    if (!el) {
-      return;
-    }
-    var now = new Date();
-    var h = padZero(now.getHours());
-    var m = padZero(now.getMinutes());
-    el.innerHTML = h + ':' + m;
-  }
 
   function escapeHtml(str) {
     if (str === null || str === undefined) {
@@ -397,61 +385,15 @@
     /* Les vues restent initialisées pour préserver les brouillons et parties. */
   }
 
-  function renderStartApps() {
-    var list = document.getElementById('start-app-list');
-    var search = document.getElementById('start-search');
-    if (!list || !window.InkDesktop) { return; }
-    var config = window.InkDesktop.getState();
-    var query = search ? search.value.toLowerCase().replace(/^\s+|\s+$/g, '') : '';
-    var html = '';
-    var count = 0;
-    var i;
-    var j;
-    for (i = 0; i < config.folders.length; i++) {
-      var folder = config.folders[i];
-      var entries = '';
-      for (j = 0; j < appOrder.length; j++) {
-        var app = appsRegistry[appOrder[j]];
-        if (app.id === 'home' || config.assignments[app.id] !== folder.id) { continue; }
-        if (query && (app.title + ' ' + app.shortTitle + ' ' + folder.name).toLowerCase().indexOf(query) === -1) { continue; }
-        entries += '<button type="button" class="start-app" data-start-app="' + app.id + '">' +
-          '<span class="start-app-icon" aria-hidden="true">' + escapeHtml(app.icon) + '</span>' +
-          '<span class="start-app-name">' + escapeHtml(app.title) +
-          (openedApps.indexOf(app.id) !== -1 ? '<span class="start-app-state">Ouverte</span>' : '') + '</span></button>';
-        count++;
-      }
-      if (entries) { html += '<h3>' + escapeHtml(folder.name) + '</h3>' + entries; }
-    }
-    list.innerHTML = count ? html : '<p>Aucune application trouvée.</p>';
+  function toggleStart() { /* Ancienne API conservée : retour au bureau. */
+    openApp('home');
   }
-
-  function toggleStart(show) {
-    var panel = document.getElementById('os-start-menu');
-    var button = document.getElementById('btn-start');
-    var wasOpen = startOpen;
-    startOpen = typeof show === 'boolean' ? show : !startOpen;
-    if (panel) { panel.style.display = startOpen ? 'block' : 'none'; }
-    if (button) { button.setAttribute('aria-expanded', startOpen ? 'true' : 'false'); }
-    if (startOpen) {
-      renderStartApps();
-      var closeButton = document.getElementById('start-close');
-      if (closeButton) { closeButton.focus(); }
-    } else if (wasOpen && button) { button.focus(); }
-  }
-
   function bindShell() {
-    var start = document.getElementById('btn-start');
-    var search = document.getElementById('start-search');
-    bindTap(start, function () { toggleStart(); });
-    bindTap(document.getElementById('start-close'), function () { toggleStart(false); if (start) { start.focus(); } });
-    bindTap(document.getElementById('start-settings'), function () { openApp('settings'); });
-    if (search) { search.addEventListener('input', renderStartApps, false); }
-    bindTap(document.getElementById('start-app-list'), function (evt) {
-      var node = evt.target;
-      while (node && node !== this) {
-        if (node.getAttribute && node.getAttribute('data-start-app')) { openApp(node.getAttribute('data-start-app')); break; }
-        node = node.parentNode;
-      }
+    bindTap(document.getElementById('btn-desktop'), function () {
+      openApp('home');
+      var event = document.createEvent('Event');
+      event.initEvent('ink-desktop-root', false, false);
+      document.dispatchEvent(event);
     });
     bindTap(document.getElementById('os-tasks'), function (evt) {
       var node = evt.target;
@@ -463,28 +405,10 @@
         node = node.parentNode;
       }
     });
-    document.addEventListener('keydown', function (evt) {
-      if ((evt.keyCode || evt.which) === 9 && startOpen) {
-        var panel = document.getElementById('os-start-menu');
-        var controls = panel.querySelectorAll('button, input, a[href]');
-        var first = controls[0];
-        var last = controls[controls.length - 1];
-        if (evt.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
-          evt.preventDefault(); last.focus();
-        } else if (!evt.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
-          evt.preventDefault(); first.focus();
-        }
-      }
-      if ((evt.keyCode || evt.which) === 27 && startOpen) { toggleStart(false); if (start) { start.focus(); } }
-    }, false);
-    document.addEventListener('ink-desktop-change', function () {
-      applyAppearance();
-      if (startOpen) { renderStartApps(); }
-    }, false);
+    document.addEventListener('ink-desktop-change', applyAppearance, false);
   }
 
   function openApp(appId) {
-    toggleStart(false);
     if (!appsRegistry[appId]) {
       if (appOrder.length > 0) {
         appId = appOrder[0];
@@ -595,25 +519,13 @@
     applyAppearance();
     buildDock();
     bindShell();
-    updateClock();
     updateStorageIndicator();
 
-    if (clockTimer) {
-      window.clearInterval(clockTimer);
-    }
-    clockTimer = window.setInterval(updateClock, 15000);
 
     var refreshBtn = document.getElementById('btn-eink-refresh');
     if (refreshBtn) {
       bindTap(refreshBtn, function () {
         refreshEinkScreen();
-      });
-    }
-
-    var brandBtn = document.getElementById('os-brand-home');
-    if (brandBtn) {
-      bindTap(brandBtn, function () {
-        openApp('home');
       });
     }
 

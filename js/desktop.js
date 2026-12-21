@@ -10,6 +10,7 @@
     { id: 'system', name: 'Système' }
   ];
   var DEFAULT_ASSIGNMENTS = {
+    uno: 'games', vdm: 'reading', dashboard: 'organize',
     reader: 'reading', rss: 'reading', wiki: 'reading', weather: 'reading',
     browser: 'online', ai: 'online', notes: 'organize', todo: 'organize',
     calc: 'organize', pomodoro: 'organize', sketch: 'games', chess: 'games',
