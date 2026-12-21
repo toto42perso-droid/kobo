@@ -7,9 +7,9 @@
 (function (window, document) {
   'use strict';
 
-  var SAMPLE_BOOK_TITLE = 'Guide de bienvenue — Ink OS';
-  var SAMPLE_BOOK_FORMAT = 'md';
-  var SAMPLE_BOOK_CONTENT =
+  var EMPTY_BOOK_TITLE = 'Aucun document';
+  /* Ancien document intégré : comparaison exacte pour ne pas effacer un livre personnel. */
+  var LEGACY_BOOK_CONTENT =
     '# Bienvenue sur Ink OS\n\n' +
     'Ce WebOS ultra-léger est conçu spécifiquement pour votre **liseuse** équipée d\'un écran à encre électronique **1080 × 1440 px** et du moteur **AppleWebKit/538.1**.\n\n' +
     '## Navigation sans défilement\n\n' +
@@ -25,9 +25,9 @@
     'Utilisez le bouton **Réglages / Importer** en haut du lecteur pour ajuster la taille des caractères de lecture, l\'épaisseur des marges latérales, importer un fichier local ou coller directement un article complet.';
 
   var state = {
-    title: SAMPLE_BOOK_TITLE,
-    format: SAMPLE_BOOK_FORMAT,
-    rawText: SAMPLE_BOOK_CONTENT,
+    title: EMPTY_BOOK_TITLE,
+    format: 'txt',
+    rawText: '',
     fontSizePx: 26,
     marginPx: 32,
     currentPage: 0,
@@ -41,13 +41,16 @@
   function loadReaderState() {
     var saved = window.InkOS.loadJson('reader_state', null);
     if (saved && typeof saved === 'object') {
-      state.title = saved.title || SAMPLE_BOOK_TITLE;
-      state.format = saved.format || SAMPLE_BOOK_FORMAT;
-      state.rawText = saved.rawText || SAMPLE_BOOK_CONTENT;
+      state.title = saved.title || EMPTY_BOOK_TITLE;
+      state.format = saved.format || 'txt';
+      state.rawText = typeof saved.rawText === 'string' ? saved.rawText : '';
       state.fontSizePx = saved.fontSizePx || 26;
       state.marginPx = (typeof saved.marginPx === 'number') ? saved.marginPx : 32;
       state.currentPage = saved.currentPage || 0;
       state.bookmarks = saved.bookmarks || {};
+      if (state.title === 'Guide de bienvenue — Ink OS' && state.rawText === LEGACY_BOOK_CONTENT) {
+        state.title = EMPTY_BOOK_TITLE; state.format = 'txt'; state.rawText = ''; state.currentPage = 0;
+      }
     }
   }
 

@@ -22,7 +22,7 @@
       state.logs = saved.logs || [];
     }
     if (state.logs.length === 0) {
-      state.logs.push('[Ink Shell] Terminal prêt. Tapez /help pour voir les commandes locales ou connectez-vous à un serveur WebSocket.');
+      state.logs.push('[Ink Shell] Terminal prêt.');
     }
   }
 
@@ -57,7 +57,7 @@
     } else if (socket && socket.readyState === 0) {
       els.status.innerHTML = 'ÉTAT : CONNEXION EN COURS...';
     } else {
-      els.status.innerHTML = 'ÉTAT : HORS-LIGNE (Shell local actif — tapez /help)';
+      els.status.innerHTML = 'ÉTAT : HORS-LIGNE (Shell local actif)';
     }
   }
 

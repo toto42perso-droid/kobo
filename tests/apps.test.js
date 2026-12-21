@@ -807,3 +807,56 @@ test('browser sources and both HTML entries contain no native or custom tooltip 
     dom.window.close();
   });
 });
+
+test('reader opens empty rather than showing a tutorial, including the unchanged saved welcome book', function () {
+  var legacy = JSON.parse(fs.readFileSync('tests/fixtures/legacy-reader.json', 'utf8'));
+  [{}, { reader_state: legacy }].forEach(function (initial) {
+    var h = harness('reader', '', initial);
+    h.app.onResize();
+    assert.equal(h.el('reader-book-title').textContent, 'Aucun document');
+    assert.doesNotMatch(h.win.document.body.textContent, /Bienvenue|Tapotez|Navigation sans défilement/);
+    h.app.onResize();
+    assert.equal(h.saved.reader_state.rawText, '');
+    if (initial.reader_state) {
+      assert.equal(h.saved.reader_state.fontSizePx, 30);
+      assert.equal(h.saved.reader_state.marginPx, 24);
+      assert.equal(h.saved.reader_state.bookmarks['Mon livre'], 5);
+    }
+    h.win.close();
+  });
+});
+
+test('removing the welcome tutorial preserves imported books, changed welcome text and empty documents', function () {
+  var legacy = JSON.parse(fs.readFileSync('tests/fixtures/legacy-reader.json', 'utf8'));
+  [
+    { title: 'Mon livre', rawText: 'Mon texte personnel', format: 'txt' },
+    { title: legacy.title, rawText: legacy.rawText + '\nMon ajout personnel', format: 'md' },
+    { title: 'Copie personnelle', rawText: legacy.rawText, format: 'md' },
+    { title: 'Vide', rawText: '', format: 'txt' }
+  ].forEach(function (record) {
+    var h = harness('reader', '', { reader_state: record });
+    h.app.onResize();
+    assert.equal(h.saved.reader_state.title, record.title);
+    assert.equal(h.saved.reader_state.rawText, record.rawText);
+    assert.equal(h.saved.reader_state.format, record.format);
+    h.win.close();
+  });
+});
+
+test('browser, encyclopedia and Puter login show no introductory tutorials and keep safety notices', function () {
+  var browser = harness('browser');
+  assert.equal(browser.el('brw-viewport').textContent.trim(), '');
+  assert.match(browser.win.document.body.textContent, /pages privées/);
+  browser.win.close();
+  var wiki = harness('wiki');
+  assert.equal(wiki.el('wiki-article').textContent.trim(), '');
+  wiki.win.close();
+  var ai = harness('ai', '', {}, null, 'reader');
+  assert.equal(ai.el('ai-tab-login-help'), null);
+  ai.click('ai-puter-connect');
+  assert.equal(ai.el('ai-local-login').style.display, 'block');
+  assert.doesNotMatch(ai.el('ai-local-login').textContent, /Sur PC ou téléphone|Alternative : ouvrez/);
+  assert.match(ai.el('ai-local-login').textContent, /Ne partagez pas votre jeton/);
+  assert.match(ai.win.document.body.textContent, /sans chiffrement/);
+  ai.win.close();
+});

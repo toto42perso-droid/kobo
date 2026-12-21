@@ -450,17 +450,16 @@
       '<div id="ai-puter-panel"><p>Puter fournit les modèles IA depuis votre compte, sans clé du fournisseur du modèle. La connexion, les quotas et les éventuels frais restent gérés par Puter.</p>' +
       '<button class="btn" type="button" id="ai-puter-connect">Se connecter à Puter</button>' +
       '<a class="btn" role="button" id="ai-puter-connect-tab" href="https://puter.com/" target="_self" referrerpolicy="origin">Se connecter dans cet onglet</a>' +
-      '<div id="ai-local-login" class="reader-login-screen" role="dialog" aria-modal="true" aria-labelledby="ai-local-title" style="display:none;"><h2 id="ai-local-title">Connexion sur la liseuse</h2><button class="btn btn-block" type="button" id="ai-local-close">Fermer et revenir à l’assistant</button><strong>Connexion locale sans fenêtre externe</strong><p>La page Puter peut être incompatible avec cet ancien navigateur. Sur PC ou téléphone, connectez-vous à Puter depuis Ink OS, vérifiez l’accès puis copiez le nouveau jeton. Sur cette liseuse, saisissez-le dans le champ ci-dessous et appuyez sur Enregistrer et utiliser ce jeton. Aucun mot de passe Puter n’est demandé ici. Ne partagez pas le jeton.</p><p>Alternative : ouvrez sur la liseuse l’adresse du site suivie de /#setapi/VOTRE_JETON. Ce lien est sensible. La connexion locale ne répare pas les sessions révoquées.</p><label class="field-label" for="ai-local-token">Saisir le nouveau jeton Puter</label><input id="ai-local-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" data-draft-ignore="true"><button class="btn btn-block" type="button" id="ai-local-save">Enregistrer ce jeton et sélectionner Dolphin</button><p>La mémorisation suit la case de l’assistant. Les identifiants mémorisés sont stockés sans chiffrement. Enregistrer ne confirme pas leur validité.</p><p id="ai-local-status" class="status-strip" role="status" aria-live="polite"></p></div>' +
-      '<p id="ai-tab-login-help">Dans cet onglet : connectez-vous sur Puter, puis utilisez Précédent pour revenir rapidement à Ink OS. Le retour tente de récupérer le jeton sans fenêtre séparée. Ce parcours dépend du relais Puter ; en cas d’échec, l’ancien identifiant est conservé.</p>' +
+      '<div id="ai-local-login" class="reader-login-screen" role="dialog" aria-modal="true" aria-labelledby="ai-local-title" style="display:none;"><h2 id="ai-local-title">Connexion sur la liseuse</h2><button class="btn btn-block" type="button" id="ai-local-close">Fermer et revenir à l’assistant</button><p>Ne partagez pas votre jeton. Aucun mot de passe Puter n’est demandé.</p><label class="field-label" for="ai-local-token">Saisir le nouveau jeton Puter</label><input id="ai-local-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" data-draft-ignore="true"><button class="btn btn-block" type="button" id="ai-local-save">Enregistrer ce jeton et sélectionner Dolphin</button><p>La mémorisation suit la case de l’assistant. Les identifiants mémorisés sont stockés sans chiffrement. Enregistrer ne confirme pas leur validité.</p><p id="ai-local-status" class="status-strip" role="status" aria-live="polite"></p></div>' +
       '<button class="btn" type="button" id="ai-puter-verify">Vérifier mon accès Puter</button>' +
-      '<label for="ai-puter-token" class="field-label">Jeton Puter (rempli après connexion, ou saisi depuis un appareil compatible)</label>' +
+      '<label for="ai-puter-token" class="field-label">Jeton Puter</label>' +
       '<input id="ai-puter-token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">' +
       '<button class="btn btn-block" type="button" id="ai-puter-apply">Enregistrer et utiliser ce jeton</button>' +
       '<button class="btn" type="button" id="ai-token-show" aria-pressed="false">Afficher le jeton</button>' +
       '<button class="btn" type="button" id="ai-token-copy">Copier mon jeton Puter</button>' +
       '<label for="ai-puter-model" class="field-label">Modèle Puter (facultatif)</label>' +
       '<input id="ai-puter-model" type="text" value="' + DEFAULT_MODEL + '" maxlength="160">' +
-      '<p>Si la page de connexion Puter ne fonctionne pas sur votre liseuse, utilisez un jeton obtenu sur un appareil récent. Ne partagez jamais ce jeton dans une conversation.</p></div>' +
+      '<p>Ne partagez jamais votre jeton dans une conversation.</p></div>' +
       '<div id="ai-gemini-panel" style="display:none;"><label for="ai-key" class="field-label">Clé API Gemini</label>' +
       '<input id="ai-key" type="password" autocomplete="off">' +
       '<button class="btn" type="button" id="ai-key-show" aria-pressed="false">Afficher la clé</button>' +
@@ -521,7 +520,6 @@
       popupButton.textContent = 'Connexion liseuse : saisir un jeton';
       tabButton.textContent = 'Connexion dans cet écran : saisir un jeton';
       tabButton.setAttribute('href', '#ai-puter-token');
-      document.getElementById('ai-tab-login-help').textContent = 'Mode liseuse : les deux boutons restent dans Ink OS. Ils ouvrent la saisie locale au lieu de charger la page moderne de Puter.';
       var localTap = function (event) { event.preventDefault(); showLocalConnection('Mode liseuse, sans fenêtre externe.'); };
       window.InkOS.bindTap(popupButton, localTap);
       window.InkOS.bindTap(tabButton, localTap);
