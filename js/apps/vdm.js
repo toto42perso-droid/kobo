@@ -51,7 +51,7 @@
   }
   function init(container) {
     container.setAttribute('data-draft-ignore', 'true');
-    container.innerHTML = '<h1>VDM</h1><p>Histoires aléatoires de Vie de Merde, via votre Worker. Aucun chargement automatique au défilement.</p>' +
+    container.innerHTML = '<h1>VDM</h1>' +
       '<label for="vdm-query">Chercher un mot (échantillonnage aléatoire, pas une recherche exhaustive)</label><input id="vdm-query" type="text" maxlength="100">' +
       '<button class="btn" id="vdm-search" type="button">Rechercher</button><button class="btn" id="vdm-random" type="button">Nouveau lot aléatoire</button>' +
       '<button class="btn" id="vdm-more" type="button">Charger la suite</button><button class="btn" id="vdm-stop" type="button">Arrêter</button>' +

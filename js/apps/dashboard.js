@@ -73,14 +73,14 @@
   }
   function init(container) {
     container.setAttribute('data-draft-ignore', 'true');
-    var html = '<h1>Dashboard</h1><p>Première installation : déployer le fichier workers/dashboard-api.mjs sur votre Worker hey (instructions dans docs/cloudflare-apps.md).</p><p>Coordonnées météo : 45,642 N / 4,686 E (celles de votre Worker). Heure de Paris, été/hiver gérés côté serveur.</p>' +
+    var html = '<h1>Dashboard</h1>' +
       '<button class="btn" id="dashboard-refresh" type="button">Actualiser les relevés</button>' +
       '<button class="btn" id="dashboard-vdm" type="button">Ouvrir VDM</button><button class="btn" id="dashboard-ai" type="button">Ouvrir Assistant IA</button>' +
       '<p id="dashboard-status" role="status"></p>';
     var labels = { time: 'Heure de Paris', date: 'Date', temp: 'Température', rain: 'Pluie actuelle', daynight: 'Jour / nuit', sun: 'Lever / coucher', btc: 'Bitcoin en euros', battery: 'Batterie', latency: 'Latence du service', progress: 'Avancement journalier' };
     var id;
     for (id in labels) { if (Object.prototype.hasOwnProperty.call(labels, id)) { html += '<div class="panel"><h2>' + labels[id] + '</h2><p id="dashboard-' + id + '">Indisponible</p></div>'; } }
-    container.innerHTML = html + '<p id="dashboard-updated"></p><p>Heure et BTC : au plus une fois par minute ; météo : toutes les 10 minutes. Aucun compteur FPS ni animation. Les derniers relevés restent consultables hors ligne.</p>';
+    container.innerHTML = html + '<p id="dashboard-updated"></p>';
     for (id in labels) { if (Object.prototype.hasOwnProperty.call(labels, id)) { els[id] = document.getElementById('dashboard-' + id); } }
     els.status = document.getElementById('dashboard-status'); els.updated = document.getElementById('dashboard-updated');
     var stored = window.InkOS.loadJson('dashboard_state', null);

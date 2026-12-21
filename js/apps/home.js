@@ -31,7 +31,6 @@
   }
   function renderEditor(config, apps) {
     var html = '<div class="panel"><h2>Organiser le bureau</h2>' +
-      '<p>Les modifications sont enregistrées automatiquement. Chaque application appartient à un dossier ; ses données restent intactes.</p>' +
       '<label for="folder-new-name">Nom du nouveau dossier (12 dossiers maximum)</label>' +
       '<input id="folder-new-name" type="text" maxlength="40" placeholder="Ex. Mes outils">' +
       '<button type="button" class="btn" data-home-action="create-folder">Créer un dossier</button>' +
@@ -99,11 +98,11 @@
   }
   function init(container) {
     container.innerHTML = '<div class="desktop-header"><p class="desktop-eyebrow">INK OS / ESPACE PERSONNEL</p>' +
-      '<h1 id="desktop-title">Mon bureau</h1><p>Vos applications, rangées par dossier.</p>' +
+      '<h1 id="desktop-title">Mon bureau</h1>' +
       '<div class="toolbar"><button class="btn" type="button" id="home-organize" aria-expanded="false" aria-controls="home-editor">Organiser les dossiers</button>' +
       '<button class="btn" type="button" data-home-action="settings">Personnaliser</button></div></div>' +
       '<div id="home-message" role="status" aria-live="polite"></div><div id="home-editor" style="display:none;"></div>' +
-      '<div id="home-content"></div><p class="desktop-hint">Le bouton Bureau ramène à vos dossiers. La barre du bas affiche uniquement vos applications ouvertes ; X les retire de la barre sans effacer vos données.</p>';
+      '<div id="home-content"></div>';
     els.title = document.getElementById('desktop-title');
     els.message = document.getElementById('home-message');
     els.organize = document.getElementById('home-organize');

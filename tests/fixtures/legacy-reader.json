@@ -1,0 +1,11 @@
+{
+  "title": "Guide de bienvenue — Ink OS",
+  "format": "md",
+  "rawText": "# Bienvenue sur Ink OS\n\nCe WebOS ultra-léger est conçu spécifiquement pour votre **liseuse** équipée d'un écran à encre électronique **1080 × 1440 px** et du moteur **AppleWebKit/538.1**.\n\n## Navigation sans défilement\n\nPour préserver la lisibilité E-Ink et éviter tout effet de rémanence (ghosting), ce lecteur découpe automatiquement vos textes en pages fixes adaptées à la hauteur exacte de l'écran.\n\n- **Tapotez à droite** de la page (ou sur le bouton Suivant) pour avancer.\n- **Tapotez à gauche** de la page (ou sur le bouton Précédent) pour reculer.\n- Votre **marque-page** est enregistré automatiquement dans la mémoire locale à chaque changement de page.\n\n## Formats pris en charge\n\n1. **Fichiers Texte (.txt)** : paragraphes propres et mise en page typographique.\n2. **Markdown (.md)** : titres, listes, citations, gras et italique convertis à la volée.\n3. **HTML (.html / .htm)** : nettoyage sécurisé des scripts et styles lourds pour ne conserver que la structure de lecture.\n\n## Réglages typographiques\n\nUtilisez le bouton **Réglages / Importer** en haut du lecteur pour ajuster la taille des caractères de lecture, l'épaisseur des marges latérales, importer un fichier local ou coller directement un article complet.",
+  "fontSizePx": 30,
+  "marginPx": 24,
+  "currentPage": 2,
+  "bookmarks": {
+    "Mon livre": 5
+  }
+}

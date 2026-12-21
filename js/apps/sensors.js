@@ -138,7 +138,7 @@
         '<div class="panel">' +
           '<div class="panel-header"><span>Capteurs matériels (Geolocation, Orientation, Motion)</span></div>' +
           '<table class="sensor-table">' +
-            '<tr><th>Geolocation</th><td id="sens-geo-cell">Appuyez sur "Tester Geolocation" pour interroger la position.</td></tr>' +
+            '<tr><th>Geolocation</th><td id="sens-geo-cell">Non demandée.</td></tr>' +
             '<tr><th>DeviceOrientation</th><td id="sens-orient-cell">En attente d\'événement d\'inclinaison...</td></tr>' +
             '<tr><th>DeviceMotion</th><td id="sens-motion-cell">En attente d\'événement accéléromètre...</td></tr>' +
           '</table>' +

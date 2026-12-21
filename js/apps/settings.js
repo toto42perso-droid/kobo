@@ -67,12 +67,10 @@
           '<button type="button" class="btn btn-primary" id="set-save-desktop">Appliquer et enregistrer</button>' +
           '<button type="button" class="btn" id="set-reset-look">Rétablir l’apparence par défaut</button>' +
           '<button type="button" class="btn" id="set-organize-desktop">Organiser les dossiers sur le bureau</button>' +
-          '<p>Réglages locaux à cet appareil. Aucun fond animé ni couleur : le contraste E-Ink reste prioritaire. Rétablir l’apparence ne modifie ni les dossiers ni les données.</p>' +
           '<p id="set-desktop-status" role="status" aria-live="polite"></p>' +
         '</div>' +
         '<div class="panel">' +
           '<div class="panel-header"><span>Taille de police globale du WebOS</span></div>' +
-          '<p>Ajuste immédiatement l\'échelle typographique de toutes les applications :</p>' +
           '<div id="set-font-group" class="toolbar">' +
             '<button type="button" class="btn" data-size="s">S (18 px)</button>' +
             '<button type="button" class="btn" data-size="m">M (22 px)</button>' +

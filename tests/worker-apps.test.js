@@ -249,3 +249,16 @@ test('VDM and Dashboard cache records are included in the portable backup withou
   assert.doesNotMatch(JSON.stringify(records), /private-player-123456/);
   h.close();
 });
+
+test('desktop and Worker apps show no automatic help or installation tutorials but retain controls and statuses', function () {
+  var h = shell();
+  assert.equal(h.w.document.querySelector('.desktop-hint'), null);
+  ['uno', 'vdm', 'dashboard'].forEach(function (id) {
+    h.os.openApp(id);
+    assert.doesNotMatch(h.el('app-' + id).textContent, /Première installation|instructions dans docs|Cartes identifiées|Aucun chargement automatique|Aucun compteur FPS/);
+    assert.ok(h.el(id + '-status'));
+    assert.ok(h.el('app-' + id).querySelector('button'));
+  });
+  assert.equal(h.w.document.querySelectorAll('[title], [role="tooltip"], [data-tooltip]').length, 0);
+  h.close();
+});

@@ -379,15 +379,10 @@
           '</div>' +
         '</div>' +
 
-        '<div class="status-strip" id="brw-status">Saisissez une adresse Web ou un mot-clé puis appuyez sur Aller (ou choisissez un ★ Favori).</div>' +
+        '<div class="status-strip" id="brw-status">Prêt.</div>' +
         '<p><a class="btn" id="brw-direct" href="' + window.InkOS.escapeHtml(normalizeInputToUrl(state.currentUrl)) + '">Ouvrir le site</a></p>' +
         '<p>Le lecteur texte transmet l’adresse demandée au relais CORS choisi (puis à un second relais en cas d’échec). Ne l’utilisez pas pour des pages privées. « Ouvrir le site » accède directement au site, sans relais.</p>' +
         '<div class="browser-viewport" id="brw-viewport">' +
-          '<h3>Navigateur Web Texte E-Ink</h3>' +
-          '<p>Conçu sans <code>&lt;iframe&gt;</code> pour contourner les blocages X-Frame-Options et alléger le processeur ARMv7 de votre liseuse :</p>' +
-          '<p>• Convertit les pages HTML accessibles en texte net Noir &amp; Blanc à fort contraste.<br>' +
-          '• Supprime automatiquement images lourdes, vidéos, traqueurs et publicités.<br>' +
-          '• Permet aussi de lancer une recherche Web en tapant simplement des mots-clés dans la barre d\'adresse.</p>' +
         '</div>' +
       '</div>';
 

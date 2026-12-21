@@ -169,7 +169,7 @@
     }
     try { player = window.sessionStorage.getItem('ink_uno_player') || ''; } catch (ignore) {}
     if (!/^[a-zA-Z0-9-]{16,100}$/.test(player)) { player = ''; }
-    var html = '<h1>Infini UNO</h1><p>Première installation : ajouter workers/uno-adapter.mjs au Worker existant (instructions dans docs/cloudflare-apps.md). Le moteur et les Durable Objects sont conservés.</p><p>Cartes identifiées par nom et lettre : jouable sans couleur et sans son. Moteur de partie hébergé sur votre Worker.</p><p id="uno-status" role="status"></p>' +
+    var html = '<h1>Infini UNO</h1><p id="uno-status" role="status"></p>' +
       '<div id="uno-lobby"><div class="panel"><h2>Nouvelle partie</h2><label for="uno-humans">Joueurs humains</label><select id="uno-humans">';
     var i;
     for (i = 1; i <= 10; i++) { html += '<option value="' + i + '">' + i + '</option>'; }

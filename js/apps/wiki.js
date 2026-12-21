@@ -214,7 +214,6 @@
         '<div class="status-strip" id="wiki-status">Encyclopédie Wikipédia Francophone — Sans image ni publicité</div>' +
         '<div id="wiki-results"></div>' +
         '<div class="browser-viewport" id="wiki-article">' +
-          '<p>Lancez une recherche ou touchez <strong>Article au hasard</strong> pour découvrir un sujet sur votre liseuse liseuse.</p>' +
         '</div>' +
       '</div>';
 

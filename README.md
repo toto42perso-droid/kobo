@@ -6,6 +6,8 @@ Interface française pour liseuse (AppleWebKit/538.1, Linux ARMv7, écran cible 
 
 ## Bureau et personnalisation
 
+Interface sans infobulles ni tutoriels automatiques : les introductions des applications et le guide de bienvenue du lecteur sont retirés. Les libellés accessibles, erreurs et avertissements de confidentialité restent affichés. Les livres personnels ne sont pas supprimés.
+
 - **Accueil en dossiers** : Lire & s’informer, Internet & IA, Organisation, Loisirs et Système. Chaque dossier affiche son nombre d’applications. Aucun favori n’est affiché sur le bureau.
 - **Organiser les dossiers** : créer jusqu’à 12 dossiers, les renommer, déplacer les applications avec des listes tactiles. Supprimer un dossier range ses applications dans le premier dossier restant, sans effacer leurs données. Le dernier dossier ne peut pas être supprimé.
 - **Bouton Bureau** : remplace Démarrer et revient à la racine des dossiers, sans fermer les applications. La barre supérieure est supprimée ; les réglages de rafraîchissement E-Ink restent dans Réglages.
