@@ -203,3 +203,17 @@ test('both entrypoints expose Bureau without the top bar or Start menu', functio
     dom.window.close();
   });
 });
+
+test('task close controls keep their accessible names but never show a tooltip after rerendering', function () {
+  var h = shell();
+  ['notes', 'browser', 'reader'].forEach(function (id) {
+    h.os.openApp(id);
+    var close = h.win.document.querySelector('[data-task-close="' + id + '"]');
+    assert.equal(close.getAttribute('aria-label'), 'Fermer ' + id);
+    assert.equal(close.hasAttribute('title'), false);
+    assert.equal(h.win.document.querySelectorAll('[title]').length, 0);
+  });
+  h.os.closeApp('notes'); h.os.openApp('notes');
+  assert.equal(h.win.document.querySelectorAll('[title]').length, 0);
+  h.win.close();
+});

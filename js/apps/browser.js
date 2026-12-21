@@ -358,8 +358,8 @@
     container.innerHTML =
       '<div>' +
         '<div class="browser-bar">' +
-          '<button type="button" class="btn" id="brw-btn-back" title="Précédent">&laquo;</button>' +
-          '<button type="button" class="btn" id="brw-btn-fwd" title="Suivant">&raquo;</button>' +
+          '<button type="button" class="btn" id="brw-btn-back" aria-label="Précédent">&laquo;</button>' +
+          '<button type="button" class="btn" id="brw-btn-fwd" aria-label="Suivant">&raquo;</button>' +
           '<input type="text" id="brw-url-input" class="browser-url-input" value="' + window.InkOS.escapeHtml(state.currentUrl) + '" placeholder="URL (https://...) ou recherche Web...">' +
           '<button type="button" class="btn btn-primary" id="brw-btn-go">Aller</button>' +
           '<button type="button" class="btn" id="brw-btn-bm">★ Favoris</button>' +

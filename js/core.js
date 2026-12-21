@@ -357,7 +357,7 @@
         '<button type="button" class="task-switch" data-task-open="' + app.id + '"' +
         (currentAppId === app.id ? ' aria-current="page"' : '') + '>' + escapeHtml(app.shortTitle) + '</button>' +
         '<button type="button" class="task-close" data-task-close="' + app.id +
-        '" aria-label="Fermer ' + escapeHtml(app.title) + '" title="Fermer ' + escapeHtml(app.title) + '">X</button></span>';
+        '" aria-label="Fermer ' + escapeHtml(app.title) + '">X</button></span>';
     }
     tasks.innerHTML = html || '<span class="tasks-empty">Aucune application ouverte</span>';
     tasks.scrollLeft = previousScroll;
