@@ -775,3 +775,35 @@ test('reader dialog closes with Escape and is cleaned up when the app closes', f
   assert.equal(h.el('ai-local-token').value, '');
   h.win.close();
 });
+
+test('browser and reader navigation retain accessible labels without hover tooltips', function () {
+  [
+    { app: 'browser', labels: { 'brw-btn-back': 'Précédent', 'brw-btn-fwd': 'Suivant' } },
+    { app: 'reader', labels: { 'reader-tap-left': 'Page précédente', 'reader-tap-right': 'Page suivante' } }
+  ].forEach(function (entry) {
+    var h = harness(entry.app);
+    assert.equal(h.win.document.querySelectorAll('[title], [role="tooltip"]').length, 0);
+    Object.keys(entry.labels).forEach(function (id) {
+      assert.equal(h.el(id).getAttribute('aria-label'), entry.labels[id]);
+    });
+    h.win.close();
+  });
+});
+
+test('browser sources and both HTML entries contain no native or custom tooltip declarations', function () {
+  function checkDirectory(directory) {
+    fs.readdirSync(directory, { withFileTypes: true }).forEach(function (entry) {
+      var path = directory + '/' + entry.name;
+      if (entry.isDirectory()) { checkDirectory(path); }
+      else if (/\.(js|css)$/.test(entry.name)) {
+        assert.doesNotMatch(fs.readFileSync(path, 'utf8'), /\btitle\s*=\s*["']|setAttribute\(\s*["']title["']|\brole\s*=\s*["']tooltip["']|data-tooltip/i, path);
+      }
+    });
+  }
+  checkDirectory('js'); checkDirectory('css');
+  ['index.html', 'site/index.html', '404.html'].forEach(function (path) {
+    var dom = new JSDOM(fs.readFileSync(path, 'utf8'));
+    assert.equal(dom.window.document.querySelectorAll('[title], [role="tooltip"], [data-tooltip]').length, 0, path);
+    dom.window.close();
+  });
+});

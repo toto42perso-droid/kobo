@@ -375,8 +375,8 @@
         '</div>' +
 
         '<div class="reader-stage" id="reader-stage">' +
-          '<div class="reader-tap-left" id="reader-tap-left" title="Page précédente"></div>' +
-          '<div class="reader-tap-right" id="reader-tap-right" title="Page suivante"></div>' +
+          '<div class="reader-tap-left" id="reader-tap-left" aria-label="Page précédente"></div>' +
+          '<div class="reader-tap-right" id="reader-tap-right" aria-label="Page suivante"></div>' +
           '<div class="reader-page-content" id="reader-page-content"></div>' +
         '</div>' +
 
