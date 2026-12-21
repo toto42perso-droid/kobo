@@ -55,7 +55,8 @@ test('desktop begins with five folders and no phantom tasks; opens, switches and
   var h = shell({ os_state: { activeApp: 'notes', fontSize: 'l', nightMode: false } });
   assert.deepEqual(ids(h), []);
   assert.equal(h.el('btn-show-desktop'), null);
-  assert.equal(h.el('os-dock').textContent.indexOf('Bureau'), -1);
+  assert.equal(h.el('btn-desktop').textContent, 'Bureau');
+  assert.equal(h.el('os-tasks').textContent.indexOf('Bureau'), -1);
   assert.equal(h.el('home-content').querySelectorAll('.favorites-grid').length, 0);
   assert.equal(h.el('app-home').className, 'app-view active');
   assert.equal(h.el('home-content').querySelectorAll('[data-folder]').length, 5);
@@ -65,7 +66,7 @@ test('desktop begins with five folders and no phantom tasks; opens, switches and
   assert.deepEqual(ids(h), ['notes', 'browser']);
   assert.equal(h.el('os-tasks').querySelectorAll('[data-task-open]').length, 2);
   assert.equal(h.el('os-tasks').querySelector('[aria-current="page"]').textContent, 'notes');
-  h.click('#os-brand-home');
+  h.click('#btn-desktop');
   assert.deepEqual(ids(h), ['notes', 'browser']);
   h.click('[data-task-open="notes"]');
   h.click('[data-task-close="notes"]');
@@ -80,26 +81,17 @@ test('desktop begins with five folders and no phantom tasks; opens, switches and
   h.win.close();
 });
 
-test('fullscreen Start menu has leading icons, searches and closes via Escape or its close button', function () {
+test('Bureau replaces Start, returns to root folders and preserves open tasks', function () {
   var h = shell();
-  h.click('#btn-start');
-  assert.equal(h.el('btn-start').getAttribute('aria-expanded'), 'true');
-  assert.equal(h.el('os-start-menu').getAttribute('role'), 'dialog');
-  assert.equal(h.el('os-start-menu').getAttribute('aria-modal'), 'true');
-  var entry = h.el('start-app-list').querySelector('[data-start-app]');
-  assert.equal(entry.firstElementChild.className, 'start-app-icon');
-  assert.equal(entry.lastElementChild.className, 'start-app-name');
-  h.el('start-search').value = 'chess';
-  h.el('start-search').dispatchEvent(new h.win.Event('input'));
-  assert.equal(h.el('start-app-list').querySelectorAll('button').length, 1);
-  h.click('[data-start-app="chess"]');
+  assert.equal(h.el('btn-start'), null);
+  assert.equal(h.el('os-start-menu'), null);
+  assert.equal(h.win.document.querySelector('.topbar'), null);
+  h.click('[data-folder="games"]');
+  h.os.openApp('chess');
+  h.click('#btn-desktop');
+  assert.equal(h.os.getCurrentAppId(), 'home');
+  assert.equal(h.el('home-content').querySelectorAll('[data-folder]').length, 5);
   assert.deepEqual(ids(h), ['chess']);
-  assert.equal(h.el('os-start-menu').style.display, 'none');
-  h.click('#btn-start');
-  h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { keyCode: 27 }));
-  assert.equal(h.el('btn-start').getAttribute('aria-expanded'), 'false');
-  h.click('#btn-start'); h.click('#start-close');
-  assert.equal(h.el('os-start-menu').style.display, 'none');
   h.win.close();
 });
 
@@ -202,25 +194,12 @@ test('closing calls the cleanup hook, but switching and showing desktop keep the
 });
 
 
-test('Start occupies the full viewport, keeps keyboard focus inside and restores it on close', function () {
-  var h = shell();
-  var style = h.win.document.createElement('style');
-  style.textContent = fs.readFileSync('css/eink.css', 'utf8');
-  h.win.document.head.appendChild(style);
-  h.click('#btn-start');
-  var css = h.win.getComputedStyle(h.el('os-start-menu'));
-  assert.equal(css.position, 'fixed');
-  assert.equal(css.top, '0px'); assert.equal(css.bottom, '0px');
-  assert.equal(css.left, '0px'); assert.equal(css.right, '0px');
-  assert.equal(css.width, '100%'); assert.equal(css.height, '100%');
-  assert.equal(css.maxHeight, 'none');
-  assert.equal(h.win.document.activeElement, h.el('start-close'));
-  h.el('start-settings').focus();
-  h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { keyCode: 9, cancelable: true }));
-  assert.equal(h.win.document.activeElement, h.el('start-close'));
-  h.win.document.dispatchEvent(new h.win.KeyboardEvent('keydown', { keyCode: 9, shiftKey: true, cancelable: true }));
-  assert.equal(h.win.document.activeElement, h.el('start-settings'));
-  h.click('#start-close');
-  assert.equal(h.win.document.activeElement, h.el('btn-start'));
-  h.win.close();
+test('both entrypoints expose Bureau without the top bar or Start menu', function () {
+  ['index.html', 'site/index.html'].forEach(function (path) {
+    var dom = new JSDOM(fs.readFileSync(path, 'utf8'));
+    assert.equal(dom.window.document.querySelector('.topbar'), null);
+    assert.equal(dom.window.document.getElementById('os-start-menu'), null);
+    assert.equal(dom.window.document.getElementById('btn-desktop').textContent, 'Bureau');
+    dom.window.close();
+  });
 });

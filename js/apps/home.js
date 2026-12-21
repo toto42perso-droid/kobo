@@ -5,6 +5,7 @@
   var currentFolder = (window.InkOS.loadJson('home_state', {}) || {}).folder || '';
   var editing = false;
   var DESCRIPTIONS = {
+    uno: 'Cartes multijoueurs et IA', vdm: 'Histoires aléatoires et recherche', dashboard: 'Heure, météo et Bitcoin',
     browser: 'Pages Web en lecture texte', reader: 'Livres et documents', wiki: 'Encyclopédie',
     weather: 'Prévisions actualisées à l’ouverture', rss: 'Actualités Frandroid', ai: 'Puter & Gemini, réponses intégrées',
     notes: 'Vos idées et brouillons', todo: 'Listes de tâches', calc: 'Calculs et conversions',
@@ -102,7 +103,7 @@
       '<div class="toolbar"><button class="btn" type="button" id="home-organize" aria-expanded="false" aria-controls="home-editor">Organiser les dossiers</button>' +
       '<button class="btn" type="button" data-home-action="settings">Personnaliser</button></div></div>' +
       '<div id="home-message" role="status" aria-live="polite"></div><div id="home-editor" style="display:none;"></div>' +
-      '<div id="home-content"></div><p class="desktop-hint">Démarrer donne accès à toutes les applications. La barre du bas affiche uniquement vos applications ouvertes ; X les retire de la barre sans effacer vos données.</p>';
+      '<div id="home-content"></div><p class="desktop-hint">Le bouton Bureau ramène à vos dossiers. La barre du bas affiche uniquement vos applications ouvertes ; X les retire de la barre sans effacer vos données.</p>';
     els.title = document.getElementById('desktop-title');
     els.message = document.getElementById('home-message');
     els.organize = document.getElementById('home-organize');
@@ -146,6 +147,7 @@
       message(stored ? 'Organisation enregistrée.' : 'Organisation appliquée, mais stockage indisponible : elle ne survivra pas au rechargement.');
     }, false);
     document.addEventListener('ink-desktop-change', render, false);
+    document.addEventListener('ink-desktop-root', function () { currentFolder = ''; editing = false; render(); }, false);
     document.addEventListener('ink-organize', function () { editing = true; currentFolder = ''; render(); }, false);
     render();
   }

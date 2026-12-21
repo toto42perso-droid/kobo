@@ -95,7 +95,7 @@
 
         '<div class="panel">' +
           '<div class="panel-header"><span>À propos de Ink OS</span></div>' +
-          '<p><strong>Ink OS v1.4</strong> — Architecture 100 % JavaScript ES5 strict &amp; CSS3 WebKit 538.1 sans animation, optimisée pour écran E-Ink 1080 × 1440 px sur processeur Linux ARMv7l.</p>' +
+          '<p><strong>Ink OS v1.5</strong> — Architecture 100 % JavaScript ES5 strict &amp; CSS3 WebKit 538.1 sans animation, optimisée pour écran E-Ink 1080 × 1440 px sur processeur Linux ARMv7l.</p>' +
         '</div>' +
       '</div>';
 

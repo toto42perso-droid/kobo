@@ -4,13 +4,13 @@
 
 Interface française pour liseuse (AppleWebKit/538.1, Linux ARMv7, écran cible 1080 × 1440). JavaScript applicatif ES5, XMLHttpRequest, aucun framework ni iframe. Le nom affiché est **Ink OS** ; les clés de stockage historiques sont conservées pour ne pas perdre les notes et réglages existants.
 
-## Bureau, menu Démarrer et personnalisation
+## Bureau et personnalisation
 
 - **Accueil en dossiers** : Lire & s’informer, Internet & IA, Organisation, Loisirs et Système. Chaque dossier affiche son nombre d’applications. Aucun favori n’est affiché sur le bureau.
 - **Organiser les dossiers** : créer jusqu’à 12 dossiers, les renommer, déplacer les applications avec des listes tactiles. Supprimer un dossier range ses applications dans le premier dossier restant, sans effacer leurs données. Le dernier dossier ne peut pas être supprimé.
-- **Menu Démarrer plein écran** : toutes les applications classées selon les dossiers du bureau, icône à gauche de chaque nom, recherche et accès aux réglages. Le menu couvre aussi la barre des tâches. Fermeture par Fermer, Échap ou le lancement d’une application ; navigation clavier contenue dans le menu.
-- **Barre des tâches dynamique** : seules les applications ouvertes pendant la session y figurent. Un appui les remet au premier plan ; X les ferme. La barre défile horizontalement lorsqu’elle est remplie. Le bureau n’a ni bouton ni entrée dans cette barre ; le bouton Ink OS en haut permet de le retrouver sans fermer les applications. Les applications ouvertes et l’application active sont désormais restaurées au rechargement. Les vues inactives sont réinitialisées seulement à leur réouverture ; les connexions et les requêtes IA ne sont pas relancées automatiquement.
-- **Fermeture sans perte des brouillons** : les vues restent en mémoire jusqu’au rechargement. Les requêtes réseau en cours sont annulées, le minuteur est mis en pause et le terminal est déconnecté lorsqu’on les ferme ; simplement changer d’application ne les interrompt pas.
+- **Bouton Bureau** : remplace Démarrer et revient à la racine des dossiers, sans fermer les applications. La barre supérieure est supprimée ; les réglages de rafraîchissement E-Ink restent dans Réglages.
+- **Barre des tâches dynamique** : seules les applications ouvertes y figurent. Un appui les remet au premier plan ; X les ferme. Le bouton Bureau reste fixe à gauche, mais le bureau n'est pas une tâche. La session et les brouillons sont restaurés au rechargement.
+- **Fermeture sans perte des brouillons** : les vues restent en mémoire jusqu’au rechargement. Les requêtes réseau en cours sont annulées, le minuteur est mis en pause et le terminal est déconnecté lorsqu’on les ferme ; les nouvelles applications Workers arrêtent aussi leurs requêtes, connexions et minuteries en arrière-plan.
 - **Personnalisation** : nom du bureau, tuiles ou liste, densité confortable ou compacte, police avec ou sans empattements, descriptions visibles ou masquées. La taille globale et le mode nuit restent disponibles. Les choix et l’organisation sont enregistrés localement. Rétablir l’apparence conserve les dossiers et données.
 - Mise en page en flux classique, tableau CSS et éléments fixes ; zones tactiles d’au moins 60 px pour les nouveaux contrôles, sans animation ni dégradé.
 
@@ -38,7 +38,7 @@ Interface française pour liseuse (AppleWebKit/538.1, Linux ARMv7, écran cible 
 
 ## Applications
 
-Accueil, Web, lecteur TXT/Markdown/HTML, Wikipédia, météo, actualités Frandroid, assistant IA Puter/Gemini, notes, tâches, calculatrice, minuteur, dessin, échecs, Sudoku, démineur, terminal WebSocket et capteurs, réglages (18 modules dont l’accueil).
+Accueil, Web, lecteur TXT/Markdown/HTML, Wikipédia, météo, actualités Frandroid, assistant IA Puter/Gemini, notes, tâches, calculatrice, minuteur, dessin, échecs, Sudoku, démineur, terminal WebSocket et capteurs, réglages, **Infini UNO**, **VDM**, **Dashboard** (21 modules dont l’accueil).
 
 Les services externes exigent une connexion et peuvent imposer leurs restrictions CORS/TLS. Le navigateur texte ne remplace pas un moteur Web moderne. GitHub Pages héberge uniquement des fichiers statiques : aucun serveur de scraping ni clé privée n’y est déployé.
 
@@ -51,7 +51,7 @@ npm run check:es5
 python3 -m http.server 8080 --bind 0.0.0.0
 ```
 
-Les tests simulent les réponses réseau : météo à chaque ouverture, cache Frandroid, replis réseau, rendu sûr et liens du navigateur, enveloppes Puter/Gemini, connexion Puter (origine/fenêtre/nonce), démarrage des deux entrées, gestion des tâches, menu Démarrer plein écran avec icônes, dossiers sans favoris, fermeture des applications et persistance de la personnalisation. Ils ne remplacent pas une vérification sur l’appareil physique ni un test en direct des services tiers.
+Les tests simulent les réponses réseau : météo à chaque ouverture, cache Frandroid, replis réseau, rendu sûr et liens du navigateur, enveloppes Puter/Gemini, connexion Puter (origine/fenêtre/nonce), démarrage des deux entrées, gestion des tâches, bouton Bureau sans barre supérieure, dossiers sans favoris, fermeture des applications et persistance de la personnalisation. Ils ne remplacent pas une vérification sur l’appareil physique ni un test en direct des services tiers.
 
 Pour générer une copie réelle du flux avec un accès réseau à Frandroid :
 
@@ -191,3 +191,14 @@ le compte, pas encore les permissions, la disponibilité ou les quotas de Dolphi
 Un test d’intégration compare aussi la requête IA complète après import URL à
 celle produite par la saisie manuelle : même jeton, corps, en-têtes et endpoint.
 La connexion avec un compte réel n’a pas été testée dans le sandbox.
+
+
+## Applications Cloudflare (version 1.5)
+
+- **Loisirs → Infini UNO** : interface ES5 multijoueur/IA pour votre Worker, sans sons, couleurs obligatoires ni iframe. Reconnexion limitée, pas de rejeu automatique des coups ; identité joueur uniquement dans le stockage temporaire de l’onglet.
+- **Lire & s’informer → VDM** : API JSON, recherche aléatoire, chargement manuel des lots, suppression des doublons, texte sûr et sauvegarde locale des lectures.
+- **Organisation → Dashboard** : heure de Paris, météo aux coordonnées du Worker, BTC/EUR, batterie si disponible et latence HTTP. Cache horodaté, pas de faux FPS, requêtes espacées et arrêtées quand l’app est masquée.
+
+**Installation Cloudflare obligatoire pour UNO et Dashboard** : voir [docs/cloudflare-apps.md](docs/cloudflare-apps.md).
+Les fichiers `workers/uno-adapter.mjs` et `workers/dashboard-api.mjs` sont du **code serveur** à déployer chez Cloudflare ; ils ne sont pas exécutés dans la liseuse ni automatiquement déployés par GitHub Pages.
+Le Worker VDM fourni autorise déjà CORS. Les services déployés ne sont pas validés en direct : tests de contrats simulés et d’adaptateurs serveur uniquement, puis vérification nécessaire sur l’appareil réel.
