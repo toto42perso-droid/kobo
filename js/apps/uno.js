@@ -94,6 +94,11 @@
         waiting = false; pending = ''; reconnects = 0; state = data;
         config.humans = data.humans; config.ai = integer(data.aiN, 0, 4, config.ai);
         if (['none', 'simple', 'hard'].indexOf(data.level) !== -1) { config.level = data.level; }
+        if (data.winner && config.lastResult !== config.room) {
+          var results = window.InkOS.loadJson('uno_history', { items: [] }) || {}; results.items = results.items instanceof Array ? results.items : [];
+          results.items.push({ room: config.room, won: data.winner === 'you', at: new Date().getTime(), level: config.level, mode: data.mode === 'full' ? 'full' : 'seven' });
+          window.InkOS.saveJson('uno_history', results); config.lastResult = config.room; stats();
+        } else if (!data.winner && data.status === 'playing') { config.lastResult = ''; }
         state.mode = data.mode === 'full' ? 'full' : 'seven'; config.mode = state.mode; save(); render(); message('État reçu du serveur.');
       };
       socket.onerror = function () { if (generation === version) { message('Erreur WebSocket ou TLS. Vérifiez le Worker et votre connexion.'); } };
@@ -124,7 +129,7 @@
   }
   function join(room, humans, ai, level) {
     if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(room)) { message('Code de partie invalide : six caractères, sans I, O, 0 ni 1.'); return; }
-    stop(); config.room = room; config.humans = integer(humans, 1, 10, 2); config.ai = integer(ai, 0, 4, 0);
+    stop(); config.room = room; config.lastRoom = room; config.humans = integer(humans, 1, 10, 2); config.ai = integer(ai, 0, 4, 0);
     config.level = ['none', 'simple', 'hard'].indexOf(level) !== -1 ? level : 'simple'; save();
     state = null; pending = ''; els.link.textContent = ''; render();
     message('Préparation du joueur…'); ensurePlayer(connect);
@@ -159,17 +164,25 @@
       join(data.room, data.humans, data.aiN, data.level);
     });
   }
+  function stats() {
+    var box = document.getElementById('uno-stats'); if (!box) { return; } box.innerHTML = '';
+    var data = window.InkOS.loadJson('uno_history', {}) || {}; var rows = data.items instanceof Array ? data.items : [];
+    var score = document.createElement('h2'); score.textContent = rows.filter(function (r) { return r && r.won; }).length + ' victoire(s) sur ' + rows.length + ' partie(s)'; box.appendChild(score);
+    rows.slice().reverse().forEach(function (r) { if (!r) { return; } var p = document.createElement('p'); p.textContent = r.room + ' · ' + (r.won ? 'Victoire' : 'Défaite') + ' · ' + new Date(r.at).toLocaleString(); box.appendChild(p); });
+  }
   function init(container) {
     container.setAttribute('data-draft-ignore', 'true');
     var stored = window.InkOS.loadJson('uno_state', null);
     if (stored && typeof stored === 'object') {
       config.room = typeof stored.room === 'string' && /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(stored.room) ? stored.room : '';
+      config.lastRoom = typeof stored.lastRoom === 'string' && /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(stored.lastRoom) ? stored.lastRoom : config.room;
+      config.lastResult = typeof stored.lastResult === 'string' ? stored.lastResult : '';
       config.humans = integer(stored.humans, 1, 10, 2); config.ai = integer(stored.ai, 0, 4, 0);
       config.level = ['none', 'simple', 'hard'].indexOf(stored.level) !== -1 ? stored.level : 'simple'; config.mode = stored.mode === 'full' ? 'full' : 'seven';
     }
     try { player = window.sessionStorage.getItem('ink_uno_player') || ''; } catch (ignore) {}
     if (!/^[a-zA-Z0-9-]{16,100}$/.test(player)) { player = ''; }
-    var html = '<h1>Infini UNO</h1><p id="uno-status" role="status"></p>' +
+    var html = '<h1>Infini UNO</h1><button class="btn" type="button" id="uno-resume">Reprendre le dernier salon</button><button class="btn" type="button" id="uno-stats-toggle">Mes résultats</button><div id="uno-stats" style="display:none;"></div><p id="uno-status" role="status"></p>' +
       '<div id="uno-lobby"><div class="panel"><h2>Nouvelle partie</h2><label for="uno-humans">Joueurs humains</label><select id="uno-humans">';
     var i;
     for (i = 1; i <= 10; i++) { html += '<option value="' + i + '">' + i + '</option>'; }
@@ -191,6 +204,8 @@
     els.humans.value = String(config.humans); els.ai.value = String(config.ai); els.level.value = config.level;
     function saveForm() { config.humans = Number(els.humans.value); config.ai = Number(els.ai.value); config.level = els.level.value; save(); }
     [els.humans, els.ai, els.level].forEach(function (field) { field.addEventListener('change', saveForm, false); });
+    window.InkOS.bindTap(document.getElementById('uno-resume'), function () { if (config.lastRoom) { join(config.lastRoom, config.humans, config.ai, config.level); } else { message('Aucun salon précédent.'); } });
+    window.InkOS.bindTap(document.getElementById('uno-stats-toggle'), function () { var box = document.getElementById('uno-stats'); box.style.display = box.style.display === 'none' ? 'block' : 'none'; stats(); });
     window.InkOS.bindTap(document.getElementById('uno-create'), create);
     window.InkOS.bindTap(document.getElementById('uno-join'), function () { join(els.code.value.toUpperCase(), els.humans.value, els.ai.value, els.level.value); });
     window.InkOS.bindTap(document.getElementById('uno-refresh'), loadRooms);

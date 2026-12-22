@@ -4,6 +4,23 @@
   var els = {};
   var activeXhr = null;
   var history = [];
+  var threads = { items: [], active: {} };
+  var threadCounter = 0;
+  function threadId() { threadCounter++; return 'chat_' + new Date().getTime() + '_' + threadCounter + '_' + Math.floor(Math.random() * 1000000); }
+  function normalizeThreads(items) {
+    return items.filter(function (r) { return r && typeof r.id === 'string' && (r.provider === 'puter' || r.provider === 'gemini') && typeof r.name === 'string' && r.history instanceof Array; }).map(function (r) {
+      return { id: r.id, provider: r.provider, name: r.name, draft: typeof r.draft === 'string' ? r.draft : '', history: r.history.filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string'; }) };
+    });
+  }
+  function threadMenu() {
+    var select = document.getElementById('ai-conversations'); if (!select) { return; } select.innerHTML = '';
+    threads.items.forEach(function (row) { if (row.provider !== selectedProvider) { return; } var option = document.createElement('option'); option.value = row.id; option.textContent = row.name; option.selected = threads.active[selectedProvider] === row.id; select.appendChild(option); });
+  }
+  function saveThreads() {
+    var row = threads.items.filter(function (r) { return r.id === threads.active[selectedProvider] && r.provider === selectedProvider; })[0];
+    if (!row) { row = { id: threadId(), provider: selectedProvider, name: 'Conversation ' + (threads.items.filter(function (r) { return r.provider === selectedProvider; }).length + 1) }; threads.items.push(row); threads.active[selectedProvider] = row.id; }
+    row.history = history; row.draft = els.input.value; var stored = window.InkOS.saveJson('ai_threads_v1', threads); threadMenu(); return stored;
+  }
   var selectedProvider = 'puter';
   var sessions = { puter: { history: [], draft: '' }, gemini: { history: [], draft: '' } };
   var DEFAULT_MODEL = 'cognitivecomputations/dolphin-mistral-24b-venice-edition';
@@ -25,6 +42,8 @@
     els.log.innerHTML = '';
     var i;
     for (i = 0; i < history.length; i++) {
+      var search = document.getElementById('ai-history-search');
+      if (search && history[i].content.toLowerCase().indexOf(search.value.toLowerCase()) < 0) { continue; }
       var block = document.createElement('div');
       block.className = 'panel'; block.style.whiteSpace = 'pre-wrap';
       block.appendChild(document.createTextNode((history[i].role === 'user' ? 'Vous' :
@@ -39,7 +58,9 @@
       puterModel: els.puterModel.value, geminiModel: els.model.value,
       remember: els.remember.checked };
     if (data.remember) { data.credentials = { puter: els.token.value, gemini: els.key.value }; }
+    var threadsSaved = saveThreads();
     var saved = window.InkOS.saveJson('ai_state_v3', data);
+    saved = saved && threadsSaved;
     els.saveStatus.textContent = saved ? 'Sauvegarde locale à jour.' :
       'ÉCHEC de sauvegarde : stockage plein ou indisponible. Exportez vos données avant de quitter.';
     return saved;
@@ -80,7 +101,7 @@
     els.send.textContent = isPuter ? 'Envoyer à Puter' : 'Envoyer à Gemini';
     history = sessions[selectedProvider].history;
     els.input.value = sessions[selectedProvider].draft;
-    renderHistory();
+    renderHistory(); threadMenu();
   }
   function copyCredential(field) {
     if (!field.value) { status('Aucun identifiant à copier. Connectez le compte ou saisissez votre clé.'); return; }
@@ -445,6 +466,7 @@
   }
   function init(container) {
     container.innerHTML = '<div class="panel"><h2>Assistant IA</h2>' +
+      '<label for="ai-conversations">Conversations</label><select id="ai-conversations"></select><input id="ai-conversation-name" aria-label="Nom de la conversation" type="text"><button class="btn" type="button" id="ai-new-conversation">Nouvelle conversation</button><button class="btn" type="button" id="ai-rename-conversation">Renommer</button><button class="btn" type="button" id="ai-export-conversation">Exporter</button>' +
       '<label for="ai-provider" class="field-label">Service</label>' +
       '<select id="ai-provider"><option value="puter">Puter (compte Puter)</option><option value="gemini">Google Gemini (clé API)</option></select>' +
       '<div id="ai-puter-panel"><p>Puter fournit les modèles IA depuis votre compte, sans clé du fournisseur du modèle. La connexion, les quotas et les éventuels frais restent gérés par Puter.</p>' +
@@ -472,6 +494,7 @@
       '<label for="ai-question" class="field-label">Votre question</label>' +
       '<textarea id="ai-question" rows="3" placeholder="Votre question..."></textarea>' +
       '<button class="btn btn-primary" type="button" id="ai-send">Envoyer à Puter</button>' +
+      '<button class="btn" type="button" id="ai-regenerate">Régénérer</button><label for="ai-history-search">Rechercher dans la conversation</label><input id="ai-history-search" type="text">' +
       '<button class="btn" type="button" id="ai-stop">Arrêter</button>' +
       '<button class="btn" type="button" id="ai-clear">Supprimer la conversation</button>' +
       '<button class="btn" type="button" id="ai-clear-credentials">Supprimer les identifiants</button>' +
@@ -512,7 +535,13 @@
     container.addEventListener('change', function (event) {
       if (event.target !== els.provider && event.target !== els.copyValue) { saveAi(); }
     }, false);
-    loadAi(); displayProvider();
+    loadAi();
+    var savedThreads = window.InkOS.loadJson('ai_threads_v1', null);
+    if (savedThreads && savedThreads.items instanceof Array) { threads.items = normalizeThreads(savedThreads.items); threads.active = savedThreads.active && typeof savedThreads.active === 'object' ? savedThreads.active : {}; }
+    displayProvider();
+    /* Migration des conversations existantes, sans déplacer ni toucher aux jetons. */
+    ['puter', 'gemini'].forEach(function (provider) { if (!threads.items.some(function (r) { return r.provider === provider; }) && (sessions[provider].history.length || sessions[provider].draft)) { var r = { id: threadId(), provider: provider, name: 'Conversation 1', history: sessions[provider].history, draft: sessions[provider].draft }; threads.items.push(r); threads.active[provider] = r.id; } });
+    saveThreads();
     var popupButton = document.getElementById('ai-puter-connect');
     var tabButton = document.getElementById('ai-puter-connect-tab');
     if (localConnectionRequired()) {
@@ -529,6 +558,25 @@
       popupButton.addEventListener('click', connectPuter, false);
       tabButton.addEventListener('click', connectPuterInTab, false);
     }
+    document.getElementById('ai-history-search').addEventListener('input', renderHistory, false);
+    document.getElementById('ai-conversations').addEventListener('change', function () {
+      var id = this.value; stop(); saveAi(); var row = threads.items.filter(function (r) { return r.id === id && r.provider === selectedProvider; })[0];
+      if (!row) { return; } threads.active[selectedProvider] = id; sessions[selectedProvider] = { history: row.history, draft: row.draft || '' }; displayProvider(); saveAi();
+    }, false);
+    window.InkOS.bindTap(document.getElementById('ai-new-conversation'), function () {
+      stop(); saveAi(); var row = { id: threadId(), provider: selectedProvider, name: document.getElementById('ai-conversation-name').value.replace(/^\s+|\s+$/g, '').substring(0, 80) || 'Nouvelle conversation', history: [], draft: '' };
+      threads.items.push(row); threads.active[selectedProvider] = row.id; sessions[selectedProvider] = { history: [], draft: '' }; document.getElementById('ai-conversation-name').value = ''; displayProvider(); saveAi();
+    });
+    window.InkOS.bindTap(document.getElementById('ai-rename-conversation'), function () { var name = document.getElementById('ai-conversation-name').value.replace(/^\s+|\s+$/g, '').substring(0, 80); if (!name) { return; } threads.items.forEach(function (r) { if (r.id === threads.active[selectedProvider]) { r.name = name; } }); saveAi(); });
+    window.InkOS.bindTap(document.getElementById('ai-export-conversation'), function () { if (window.InkWorkspace) { window.InkWorkspace.exportText('conversation.txt', history.map(function (r) { return r.role + ' : ' + r.content; }).join('\n\n')); } });
+    window.InkOS.bindTap(document.getElementById('ai-regenerate'), function () {
+      if (activeXhr || tabAuthXhr || els.input.value.replace(/\s/g, '')) { status('Terminez la requête et conservez ou envoyez votre brouillon avant de régénérer.'); return; }
+      if (!(selectedProvider === 'puter' ? els.token.value : els.key.value)) { status('Identifiant requis.'); return; }
+      var end = history.length; if (end && history[end - 1].role === 'assistant') { end--; }
+      if (!end || history[end - 1].role !== 'user') { status('Aucune réponse à régénérer.'); return; }
+      var previous = history; var prompt = history[end - 1].content; history = history.slice(0, end - 1); els.input.value = prompt; send();
+      history = previous; els.input.value = ''; renderHistory(); saveAi();
+    });
     window.InkOS.bindTap(document.getElementById('ai-puter-apply'), applyLocalToken);
     window.InkOS.bindTap(document.getElementById('ai-local-close'), closeLocalConnection);
     window.InkOS.bindTap(document.getElementById('ai-local-save'), function () { applyLocalToken(els.localInput.value); });
@@ -550,6 +598,8 @@
     window.InkOS.bindTap(document.getElementById('ai-stop'), function () { stop(); status('Attente arrêtée localement.'); });
     window.InkOS.bindTap(document.getElementById('ai-clear'), function () {
       stop();
+      var deleted = threads.items.filter(function (r) { return r.id === threads.active[selectedProvider]; })[0];
+      if (deleted && window.InkWorkspace && !window.InkWorkspace.archive('ai_threads_v1', deleted)) { return; }
       history = []; sessions[selectedProvider] = { history: history, draft: '' };
       els.input.value = ''; renderHistory(); saveAi();
       status('Conversation supprimée. Identifiants conservés.');
@@ -566,6 +616,7 @@
       status('Identifiants supprimés de cet appareil. Conversations conservées.');
     });
   }
+  document.addEventListener('ink-records-changed', function (event) { if (event.recordKey === 'ai_threads_v1') { var data = window.InkOS.loadJson('ai_threads_v1', null); if (data && data.items instanceof Array) { threads.items = normalizeThreads(data.items); threadMenu(); } } }, false);
   document.addEventListener('ink-puter-credentials-changed', function () {
     if (!els.provider) { return; }
     stop(); loadAi(); displayProvider();

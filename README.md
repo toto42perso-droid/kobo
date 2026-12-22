@@ -40,11 +40,13 @@ Interface sans infobulles ni tutoriels automatiques : les introductions des appl
 
 ## Applications
 
-Accueil, Web, lecteur TXT/Markdown/HTML, Wikipédia, météo, actualités Frandroid, assistant IA Puter/Gemini, notes, tâches, calculatrice, minuteur, dessin, échecs, Sudoku, démineur, terminal WebSocket et capteurs, réglages, **Infini UNO**, **VDM**, **Dashboard** (21 modules dont l’accueil).
+Accueil, Web, lecteur TXT/Markdown/HTML, Wikipédia, météo, actualités Frandroid, assistant IA Puter/Gemini, notes, tâches, calculatrice, minuteur, dessin, échecs, Sudoku, démineur, terminal WebSocket et capteurs, réglages, **Infini UNO**, **VDM**, **Dashboard** (30 modules dont l’accueil), dont aussi Agenda, Courses, Flashcards, Dictionnaire, Budget, Journal, Recherche globale, Corbeille et Diagnostic réseau.
 
 Les services externes exigent une connexion et peuvent imposer leurs restrictions CORS/TLS. Le navigateur texte ne remplace pas un moteur Web moderne. GitHub Pages héberge uniquement des fichiers statiques : aucun serveur de scraping ni clé privée n’y est déployé.
 
 ## Développement et validation
+
+Tests sous Node.js 22 récent (outil de test jsdom 29 ; aucun de ces paquets n’est chargé par la liseuse).
 
 ```sh
 npm ci
@@ -209,6 +211,35 @@ Le Worker VDM fourni autorise déjà CORS. Les services déployés ne sont pas v
 ### Bureau et IA épurés
 
 Le bureau ne montre plus « INK OS / ESPACE PERSONNEL », « Mes dossiers » ni les raccourcis Organiser/Personnaliser. Ces fonctions restent accessibles depuis Réglages. Le bouton Bureau est noir à texte blanc, y compris en mode nuit.
-Les paragraphes explicatifs demandés de l’assistant IA sont retirés ; les deux boutons de suppression sont séparés. Les propriétés de confidentialité et de facturation décrites ci-dessus ne changent pas.
+Les paragraphes explicatifs demandés de l’assistant IA sont retirés ; les deux boutons de suppression sont séparés. Les conversations supprimées peuvent désormais être récupérées dans la Corbeille ; les identifiants supprimés ne sont jamais archivés. Les propriétés de confidentialité et de facturation décrites ci-dessus ne changent pas.
 
 Le Dashboard fonctionne sans `hey.toto42perso.workers.dev` : horloge locale hors ligne et requêtes XHR directes vers Open-Meteo/Coinbase. La date de l’appareil doit être correcte ; les changements été/hiver suivent les règles européennes actuelles (derniers dimanches de mars/octobre à 01:00 UTC). Il faut toujours une connexion TLS/CORS compatible pour les valeurs météo/BTC. La validation de cette adaptation utilise des réponses simulées, sans test réseau direct ni essai physique sur la liseuse.
+
+
+## Ink OS 2.0 — applications et outils
+
+Aucun mode hors connexion ni préchargement réseau spécifique n’est ajouté. Les données et les sauvegardes existantes sont conservées. Les informations distantes sont obtenues à la demande ; les erreurs restent visibles et ne sont pas remplacées par des valeurs inventées.
+
+### Nouvelles applications
+
+- **Agenda** : rendez-vous datés, vues semaine/mois, navigation mensuelle et corbeille. Pas d’alarme garantie si le navigateur est fermé.
+- **Courses** : plusieurs listes nommées, quantités, état acheté/à acheter et rangement automatique des achats terminés.
+- **Flashcards** : questions/réponses, révélation volontaire et révision espacée (10 minutes, puis intervalles en jours), import/export TSV par texte.
+- **Dictionnaire** : recherche en ligne Wiktionnaire, favoris de mots uniquement (pas de définition téléchargée pour un mode hors connexion).
+- **Budget** : dépenses en centimes entiers, catégories et totaux mensuels, export JSON. Aucune connexion bancaire.
+- **Journal** : une entrée par jour, recherche et export texte. Données personnelles non chiffrées, comme les notes.
+- **Recherche globale** : recherche explicite dans notes, tâches, livres, agenda, courses, fiches, dépenses et journal. Les identifiants ne sont pas indexés.
+- **Corbeille** : restauration des notes, tâches, livres, conversations IA et enregistrements personnels supprimés. Suppression définitive avec confirmation. Ne conserve jamais les jetons ou clés supprimés.
+- **Diagnostic réseau** : tests JSON explicites du site et des services Météo, Bitcoin, VDM et UNO, sans identifiants. Un succès JSON n’est pas un test authentifié du compte ni un test WebSocket.
+
+### Applications améliorées
+
+- **Lecteur** : bibliothèque de plusieurs livres importés, recherche dans les pages, sommaire Markdown/HTML, annotations liées aux pages et bouton Concentration (avec commande pour réafficher la barre).
+- **Notes** : dossiers nommés, recherche titre/texte/dossier, historique des versions par session d’édition, restauration d’une ancienne version et export texte.
+- **IA** : plusieurs conversations nommées par service, migration de l’historique existant, changement de conversation, export texte, recherche et régénération explicite d’une réponse (un nouvel appel peut être facturé). Les historiques ne sont jamais transférés d’un fournisseur à l’autre.
+- **Dashboard** : **deux blocs par ligne**, en CSS tableau, sans Grid. Configuration des blocs visibles, choix d’une ville via Open-Meteo et raccourcis d’applications. Les blocs visibles sont regroupés par deux après modification.
+- **VDM** : favoris et marquage déjà lu/non lu, filtre des textes déjà lus ; pas de vue dédiée aux textes hors connexion.
+- **UNO** : reprise du dernier salon (si le serveur et l’identité de l’onglet existent encore), historique personnel et nombre de victoires reçues du serveur. Aucun classement mondial ni changement du moteur Cloudflare.
+- **Sauvegardes** : préparation toutes les cinq minutes pendant que le navigateur est ouvert, désactivable dans Réglages. La copie sans identifiants reste en mémoire et peut être téléchargée après un appui. Sans API d’écriture de fichiers ni autorisation, le navigateur ne peut pas garantir une écriture automatique sur le disque. La date du dernier export demandé est affichée, sans prétendre confirmer son enregistrement réel.
+
+Les nouvelles données sont intégrées au JSON portable existant. Corbeille, journal et conversations restent privés même sans identifiants. Le quota du navigateur reste une limite : conserver une copie externe. Les services réels et le matériel physique ne sont pas vérifiés par les tests simulés.

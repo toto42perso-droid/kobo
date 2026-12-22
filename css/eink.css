@@ -1288,3 +1288,18 @@ body.night-mode .reader-login-screen { background-color: #000000; color: #FFFFFF
 #uno-top { font-size: 26px; font-weight: bold; border: 2px solid #000000; }
 #uno-link { word-wrap: break-word; }
 @media screen and (max-width: 480px) { .uno-card { width: 46%; } }
+
+/* Dashboard : deux cellules par ligne, CSS tableau compatible WebKit 538. */
+.dashboard-grid { display: table; width: 100%; table-layout: fixed; border-spacing: 8px; }
+.dashboard-row { display: table-row; }
+.dashboard-cell { display: table-cell; width: 50%; vertical-align: top; padding: 12px; border: 2px solid #000000; word-wrap: break-word; }
+.dashboard-cell h2 { font-size: 22px; margin: 0 0 12px; }
+.dashboard-cell p { margin: 0; }
+body.night-mode .dashboard-cell { border-color: #FFFFFF; }
+.month-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.month-table td, .month-table th { padding: 0; text-align: center; border: 2px solid; }
+.month-table .btn { min-width: 60px; width: 100%; margin: 0; padding: 8px 0; }
+.prewrap { white-space: pre-wrap; word-wrap: break-word; }
+.export-dialog { position: fixed; top: 0; left: 0; width: 100%; height: 100%; overflow: auto; z-index: 1600; padding: 20px; background: #FFFFFF; color: #000000; border: 2px solid #000000; }
+.export-dialog textarea { width: 100%; height: 70%; min-height: 300px; }
+#focus-exit { position: fixed; bottom: 6px; right: 6px; z-index: 1100; }
