@@ -12,6 +12,7 @@
   };
 
   var els = {};
+  var editingId = null;
 
   function generateId() {
     return 'n_' + new Date().getTime() + '_' + Math.floor(Math.random() * 10000);
@@ -28,15 +29,15 @@
 
   function loadNotesState() {
     var saved = window.InkOS.loadJson('notes_state', null);
-    if (saved && saved.notes && saved.notes.length > 0) {
+    if (saved && saved.notes && saved.notes instanceof Array) {
       state.notes = saved.notes;
-      state.activeId = saved.activeId || state.notes[0].id;
+      state.activeId = saved.activeId || (state.notes[0] ? state.notes[0].id : null);
     } else {
       var firstId = generateId();
       state.notes = [{
         id: firstId,
         title: 'Première note',
-        body: 'Vos notes sont sauvegardées instantanément dans la mémoire locale de votre liseuse à chaque frappe.',
+        body: '',
         updatedAt: formatStamp()
       }];
       state.activeId = firstId;
@@ -65,6 +66,9 @@
     els.list.innerHTML = '';
     var i;
     for (i = 0; i < state.notes.length; i++) {
+      if (!state.notes[i] || typeof state.notes[i] !== 'object') { continue; }
+      var query = els.search ? els.search.value.toLowerCase() : '';
+      if ((String(state.notes[i].title) + ' ' + String(state.notes[i].body) + ' ' + String(state.notes[i].folder || '')).toLowerCase().indexOf(query) < 0) { continue; }
       (function (note) {
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -74,7 +78,7 @@
           '<strong>' + window.InkOS.escapeHtml(title) + '</strong><br>' +
           '<span style="font-size:14px;">' + window.InkOS.escapeHtml(note.updatedAt || '') + '</span>';
         window.InkOS.bindTap(btn, function () {
-          state.activeId = note.id;
+          editingId = null; state.activeId = note.id;
           saveNotesState();
           renderAll();
         });
@@ -94,6 +98,9 @@
     state.activeId = note.id;
     els.titleInput.value = note.title || '';
     els.bodyInput.value = note.body || '';
+    els.folder.value = note.folder || '';
+    els.versions.innerHTML = '';
+    (note.versions instanceof Array ? note.versions : []).forEach(function (version, index) { var option = document.createElement('option'); option.value = String(index); option.textContent = version.updatedAt || ('Version ' + (index + 1)); els.versions.appendChild(option); });
     els.meta.innerHTML = 'Sauvegardé automatiquement (' + (note.body ? note.body.length : 0) + ' car.) — ' + (note.updatedAt || '');
   }
 
@@ -120,6 +127,8 @@
     if (state.notes.length === 0) {
       return;
     }
+    var removed = findActiveNote();
+    if (window.InkWorkspace && removed && !window.InkWorkspace.archive('notes_state', removed)) { return; }
     var filtered = [];
     var i;
     for (i = 0; i < state.notes.length; i++) {
@@ -142,6 +151,8 @@
     if (!note) {
       return;
     }
+    if (editingId !== note.id) { note.versions = note.versions instanceof Array ? note.versions : []; note.versions.push({ title: note.title, body: note.body, folder: note.folder || '', updatedAt: note.updatedAt }); editingId = note.id; }
+    note.folder = els.folder.value;
     note.title = els.titleInput.value || 'Sans titre';
     note.body = els.bodyInput.value || '';
     note.updatedAt = formatStamp();
@@ -152,7 +163,7 @@
 
   function initNotes(container) {
     loadNotesState();
-
+    container.setAttribute('data-draft-ignore', 'true');
     container.innerHTML =
       '<div>' +
         '<div class="toolbar">' +
@@ -161,9 +172,9 @@
           '<span id="notes-meta" class="muted" style="margin-left:10px;font-size:17px;"></span>' +
         '</div>' +
         '<div class="notes-layout">' +
-          '<div class="notes-sidebar" id="notes-list"></div>' +
+          '<div class="notes-sidebar"><label for="notes-search">Rechercher titre, texte ou dossier</label><input id="notes-search" type="text"><div id="notes-list"></div></div>' +
           '<div class="notes-editor">' +
-            '<input type="text" id="notes-title-input" placeholder="Titre de la note...">' +
+            '<label for="notes-folder">Dossier</label><input id="notes-folder" type="text"><label for="notes-versions">Historique</label><select id="notes-versions"></select><button class="btn" type="button" id="notes-restore-version">Restaurer cette version</button><button class="btn" type="button" id="notes-export">Exporter la note</button><input type="text" id="notes-title-input" placeholder="Titre de la note...">' +
             '<textarea id="notes-body-input" class="notes-textarea" placeholder="Écrivez votre note ici..."></textarea>' +
           '</div>' +
         '</div>' +
@@ -173,6 +184,12 @@
     els.titleInput = document.getElementById('notes-title-input');
     els.bodyInput = document.getElementById('notes-body-input');
     els.meta = document.getElementById('notes-meta');
+    els.search = document.getElementById('notes-search'); els.folder = document.getElementById('notes-folder'); els.versions = document.getElementById('notes-versions');
+    els.search.addEventListener('input', renderNotesList, false);
+    els.folder.addEventListener('input', onEditorInput, false);
+    [els.titleInput, els.bodyInput, els.folder].forEach(function (field) { field.addEventListener('blur', function () { editingId = null; renderEditor(); }, false); });
+    window.InkOS.bindTap(document.getElementById('notes-export'), function () { var n = findActiveNote(); if (n && window.InkWorkspace) { window.InkWorkspace.exportText('note.txt', n.title + '\n\n' + n.body); } });
+    window.InkOS.bindTap(document.getElementById('notes-restore-version'), function () { var n = findActiveNote(); var v = n && n.versions && n.versions[Number(els.versions.value)]; if (!v) { return; } var copy = JSON.parse(JSON.stringify(v)); n.versions.push({ title: n.title, body: n.body, folder: n.folder || '', updatedAt: formatStamp() }); n.title = copy.title; n.body = copy.body; n.folder = copy.folder; n.updatedAt = formatStamp(); saveNotesState(); renderAll(); });
 
     window.InkOS.bindTap(document.getElementById('notes-btn-new'), createNewNote);
     window.InkOS.bindTap(document.getElementById('notes-btn-delete'), deleteCurrentNote);
@@ -190,6 +207,7 @@
     title: 'Bloc-notes Rapide',
     shortTitle: 'Notes',
     icon: '✎',
-    init: initNotes
+    init: initNotes,
+    onShow: function () { loadNotesState(); renderAll(); }
   });
 })(window, document);

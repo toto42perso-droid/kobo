@@ -34,6 +34,32 @@
     bookmarks: {}
   };
 
+  var libraryId = '';
+  function libraryItems() { var data = window.InkOS.loadJson('library_state', {}) || {}; return data.items instanceof Array ? data.items : []; }
+  function saveLibrary() {
+    if (!state.rawText) { return; }
+    var list = libraryItems(); var record = null;
+    list.forEach(function (row) { if (row && (row.id === libraryId || (!libraryId && row.title === state.title && row.rawText === state.rawText))) { record = row; } });
+    if (!record) { record = { id: 'book_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1000000), annotations: [] }; list.push(record); }
+    libraryId = record.id; record.title = state.title; record.rawText = state.rawText; record.format = state.format; record.currentPage = state.currentPage;
+    window.InkOS.saveJson('library_state', { items: list });
+  }
+  function libraryTools() {
+    var select = document.getElementById('reader-library'); if (!select) { return; }
+    select.innerHTML = '';
+    libraryItems().forEach(function (book) { if (!book || typeof book.id !== 'string') { return; } var option = document.createElement('option'); option.value = book.id; option.textContent = book.title || 'Document'; option.selected = book.id === libraryId; select.appendChild(option); });
+    var toc = document.getElementById('reader-toc'); toc.innerHTML = '';
+    var headings = []; var match;
+    var regex = state.format === 'md' ? /^#{1,6}\s+(.+)$/gm : /<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi;
+    if (state.format !== 'txt') { while ((match = regex.exec(state.rawText))) { headings.push(match[1].replace(/<[^>]*>/g, '')); } }
+    headings.forEach(function (text) { var option = document.createElement('option'); option.value = text; option.textContent = text; toc.appendChild(option); });
+  }
+  function findPage(text, from) {
+    if (!text) { return; }
+    var i;
+    for (i = 0; i < pages.length; i++) { var index = (from + i) % pages.length; var probe = document.createElement('div'); probe.innerHTML = pages[index]; if (probe.textContent.toLowerCase().indexOf(text.toLowerCase()) !== -1) { state.currentPage = index; toggleDrawer(false); renderCurrentPage(); return; } }
+    document.getElementById('reader-tool-status').textContent = 'Aucun résultat dans le document.';
+  }
   var pages = [];
   var drawerOpen = false;
   var els = {};
@@ -57,6 +83,7 @@
   function saveReaderState() {
     state.bookmarks[state.title] = state.currentPage;
     window.InkOS.saveJson('reader_state', state);
+    saveLibrary();
   }
 
   function stripHtmlToBlocks(html) {
@@ -309,6 +336,7 @@
   }
 
   function loadNewBook(title, rawText, format) {
+    saveLibrary(); libraryId = '';
     state.title = title || 'Document sans titre';
     state.rawText = rawText || '';
     state.format = format || 'txt';
@@ -323,6 +351,7 @@
 
   function toggleDrawer(forceState) {
     drawerOpen = (typeof forceState === 'boolean') ? forceState : !drawerOpen;
+    if (drawerOpen) { libraryTools(); }
     if (els.drawer) {
       els.drawer.style.display = drawerOpen ? 'block' : 'none';
     }
@@ -338,7 +367,7 @@
   }
 
   function initReader(container) {
-    loadReaderState();
+    loadReaderState(); saveLibrary();
 
     container.innerHTML =
       '<div class="reader-container">' +
@@ -346,11 +375,15 @@
           '<div class="reader-book-title" id="reader-book-title"></div>' +
           '<div style="float:right;">' +
             '<span id="reader-settings-summary" class="muted" style="margin-right:8px;font-size:16px;"></span>' +
-            '<button type="button" class="btn" id="reader-btn-drawer">Importer / Réglages</button>' +
+            '<button type="button" class="btn" id="reader-btn-drawer">Bibliothèque / Réglages</button><button type="button" class="btn" id="reader-focus">Concentration</button>' +
           '</div>' +
         '</div>' +
 
         '<div id="reader-drawer" class="panel" style="display:none;overflow-y:auto;max-height:1120px;">' +
+          '<h2>Bibliothèque</h2><select id="reader-library" aria-label="Livres"></select><button type="button" class="btn" id="reader-open-book">Ouvrir</button><button type="button" class="btn" id="reader-delete-book">Supprimer le livre</button>' +
+          '<label for="reader-search">Recherche dans le document</label><input type="text" id="reader-search"><button type="button" class="btn" id="reader-find">Résultat suivant</button>' +
+          '<label for="reader-toc">Sommaire</label><select id="reader-toc"></select><button type="button" class="btn" id="reader-chapter">Aller au chapitre</button>' +
+          '<label for="reader-annotation">Annotation de la page actuelle</label><textarea id="reader-annotation"></textarea><button type="button" class="btn" id="reader-annotate">Ajouter l’annotation</button><div id="reader-annotations"></div><p role="status" id="reader-tool-status"></p>' +
           '<div class="panel-header">' +
             '<span>Réglages Typographiques &amp; Importation</span>' +
             '<button type="button" class="btn btn-primary" id="reader-btn-close-drawer">Fermer &amp; Lire</button>' +
@@ -402,8 +435,33 @@
     els.pasteFormat = document.getElementById('reader-paste-format');
     els.pasteArea = document.getElementById('reader-paste-area');
 
+    window.InkOS.bindTap(document.getElementById('reader-focus'), function () { if (window.InkWorkspace) { window.InkWorkspace.focus(true); } });
+    window.InkOS.bindTap(document.getElementById('reader-open-book'), function () {
+      var id = document.getElementById('reader-library').value;
+      var book = libraryItems().filter(function (row) { return row && row.id === id; })[0];
+      if (!book || typeof book.rawText !== 'string') { return; } saveLibrary(); libraryId = book.id;
+      state.title = book.title; state.rawText = book.rawText; state.format = book.format; state.currentPage = book.currentPage || 0; toggleDrawer(false); paginateBook();
+    });
+    window.InkOS.bindTap(document.getElementById('reader-delete-book'), function () {
+      var id = document.getElementById('reader-library').value; var list = libraryItems(); var book = list.filter(function (row) { return row && row.id === id; })[0];
+      if (!book || !window.InkWorkspace || !window.InkWorkspace.archive('library_state', book)) { return; }
+      if (id === libraryId) { libraryId = ''; state.rawText = ''; state.title = EMPTY_BOOK_TITLE; state.currentPage = 0; saveReaderState(); }
+      window.InkOS.saveJson('library_state', { items: list.filter(function (row) { return row.id !== id; }) }); libraryTools();
+    });
+    window.InkOS.bindTap(document.getElementById('reader-find'), function () { findPage(document.getElementById('reader-search').value, (state.currentPage + 1) % Math.max(1, pages.length)); });
+    window.InkOS.bindTap(document.getElementById('reader-chapter'), function () { findPage(document.getElementById('reader-toc').value, 0); });
+    window.InkOS.bindTap(document.getElementById('reader-annotate'), function () {
+      var text = document.getElementById('reader-annotation').value; if (!text.replace(/\s/g, '') || !libraryId) { return; }
+      var list = libraryItems(); list.forEach(function (book) { if (book.id === libraryId) { book.annotations = book.annotations instanceof Array ? book.annotations : []; book.annotations.push({ page: state.currentPage, text: text }); } });
+      window.InkOS.saveJson('library_state', { items: list }); document.getElementById('reader-annotation').value = ''; showAnnotations();
+    });
+    function showAnnotations() {
+      var box = document.getElementById('reader-annotations'); box.innerHTML = '';
+      var book = libraryItems().filter(function (row) { return row && row.id === libraryId; })[0];
+      (book && book.annotations instanceof Array ? book.annotations : []).forEach(function (note) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-block'; b.textContent = 'Page ' + (Number(note.page) + 1) + ' · ' + note.text; window.InkOS.bindTap(b, function () { state.currentPage = Math.max(0, Math.min(pages.length - 1, Number(note.page) || 0)); toggleDrawer(false); renderCurrentPage(); }); box.appendChild(b); });
+    }
     window.InkOS.bindTap(document.getElementById('reader-btn-drawer'), function () {
-      toggleDrawer();
+      toggleDrawer(); showAnnotations();
     });
     window.InkOS.bindTap(document.getElementById('reader-btn-close-drawer'), function () {
       toggleDrawer(false);
@@ -475,6 +533,8 @@
     onShow: function () {
       window.setTimeout(paginateBook, 20);
     },
+    onSave: saveReaderState,
+    onHide: function () { if (window.InkWorkspace) { window.InkWorkspace.focus(false); } },
     onResize: function () {
       if (!drawerOpen) {
         paginateBook();

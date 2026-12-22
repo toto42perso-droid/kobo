@@ -409,6 +409,7 @@
   }
 
   function openApp(appId) {
+    if (window.InkWorkspace) { window.InkWorkspace.focus(false); }
     if (!appsRegistry[appId]) {
       if (appOrder.length > 0) {
         appId = appOrder[0];

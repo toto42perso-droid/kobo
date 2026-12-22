@@ -7,6 +7,22 @@
   var timer = null;
   var generation = 0;
   var loading = 0;
+  var cityRequest = null;
+  var preferences = window.InkOS.loadJson('dashboard_preferences', {}) || {};
+  if (typeof preferences.lat !== 'number' || !isFinite(preferences.lat) || Math.abs(preferences.lat) > 90 || typeof preferences.lon !== 'number' || !isFinite(preferences.lon) || Math.abs(preferences.lon) > 180) { preferences.lat = 45.642; preferences.lon = 4.686; }
+  var cells = {};
+  function prefSave() { window.InkOS.saveJson('dashboard_preferences', preferences); }
+  function layout() {
+    var grid = document.getElementById('dashboard-grid'); var pool = document.getElementById('dashboard-pool');
+    var row = null; var count = 0; grid.innerHTML = '';
+    Object.keys(cells).forEach(function (id) {
+      if (preferences.hidden && preferences.hidden.indexOf(id) !== -1) { pool.appendChild(cells[id]); return; }
+      if (count % 2 === 0) { row = document.createElement('div'); row.className = 'dashboard-row'; grid.appendChild(row); }
+      row.appendChild(cells[id]); count++;
+    });
+    if (count % 2) { var blank = document.createElement('div'); blank.className = 'dashboard-cell'; blank.setAttribute('aria-hidden', 'true'); row.appendChild(blank); }
+  }
+  function begin() { stop(); refresh(true); timer = window.setInterval(function () { refresh(false); }, 60000); }
   function number(value) { return typeof value === 'number' && isFinite(value); }
   function save() { return window.InkOS.saveJson('dashboard_state', state); }
   function set(id, value) { if (els[id].textContent !== value) { els[id].textContent = value; } }
@@ -98,7 +114,7 @@
     var now = date.getTime();
     var errors = [];
     var urls = {
-      weather: 'https://api.open-meteo.com/v1/forecast?latitude=45.642&longitude=4.686&current=temperature_2m,precipitation,is_day&daily=sunrise,sunset&timezone=Europe%2FParis&forecast_days=1',
+      weather: 'https://api.open-meteo.com/v1/forecast?latitude=' + preferences.lat + '&longitude=' + preferences.lon + '&current=temperature_2m,precipitation,is_day&daily=sunrise,sunset&timezone=Europe%2FParis&forecast_days=1',
       btc: 'https://api.coinbase.com/v2/prices/BTC-EUR/spot'
     };
     var kinds = ['weather', 'btc'].filter(function (kind) {
@@ -124,6 +140,7 @@
   }
   function stop() {
     generation++; loading = 0;
+    if (cityRequest) { cityRequest.abort(); cityRequest = null; }
     if (timer) { window.clearInterval(timer); timer = null; }
     requests.forEach(function (request) { request.abort(); }); requests = [];
   }
@@ -132,12 +149,14 @@
     var html = '<h1>Dashboard</h1>' +
       '<button class="btn" id="dashboard-refresh" type="button">Actualiser les relevés</button>' +
       '<button class="btn" id="dashboard-vdm" type="button">Ouvrir VDM</button><button class="btn" id="dashboard-ai" type="button">Ouvrir Assistant IA</button>' +
-      '<p id="dashboard-status" role="status"></p>';
+      '<button class="btn" id="dashboard-customize" type="button">Configurer</button>' +
+      '<div id="dashboard-options" style="display:none;"><label for="dashboard-city">Ville météo</label><input id="dashboard-city" type="text"><button class="btn" type="button" id="dashboard-city-search">Chercher la ville</button><div id="dashboard-cities"></div><div id="dashboard-blocks"></div><label for="dashboard-shortcut">Raccourci</label><select id="dashboard-shortcut"></select><button class="btn" type="button" id="dashboard-add-shortcut">Ajouter ce raccourci</button><button class="btn" type="button" id="dashboard-reset-shortcuts">Vider les raccourcis</button></div><div id="dashboard-shortcuts"></div>' +
+      '<p id="dashboard-status" role="status"></p><div id="dashboard-grid" class="dashboard-grid"></div><div id="dashboard-pool" style="display:none;"></div>';
     var labels = { time: 'Heure de Paris', date: 'Date', temp: 'Température', rain: 'Pluie actuelle', daynight: 'Jour / nuit', sun: 'Lever / coucher', btc: 'Bitcoin en euros', battery: 'Batterie', latency: 'Latence des API', progress: 'Avancement journalier' };
     var id;
-    for (id in labels) { if (Object.prototype.hasOwnProperty.call(labels, id)) { html += '<div class="panel"><h2>' + labels[id] + '</h2><p id="dashboard-' + id + '">Indisponible</p></div>'; } }
+    for (id in labels) { if (Object.prototype.hasOwnProperty.call(labels, id)) { html += '<div class="dashboard-cell" id="dashboard-cell-' + id + '"><h2>' + labels[id] + '</h2><p id="dashboard-' + id + '">Indisponible</p></div>'; } }
     container.innerHTML = html + '<p id="dashboard-updated"></p>';
-    for (id in labels) { if (Object.prototype.hasOwnProperty.call(labels, id)) { els[id] = document.getElementById('dashboard-' + id); } }
+    for (id in labels) { if (Object.prototype.hasOwnProperty.call(labels, id)) { els[id] = document.getElementById('dashboard-' + id); cells[id] = document.getElementById('dashboard-cell-' + id); } }
     els.status = document.getElementById('dashboard-status'); els.updated = document.getElementById('dashboard-updated');
     var stored = window.InkOS.loadJson('dashboard_state', null);
     if (stored && typeof stored === 'object') {
@@ -149,9 +168,46 @@
     window.InkOS.bindTap(document.getElementById('dashboard-refresh'), function () { refresh(true); });
     window.InkOS.bindTap(document.getElementById('dashboard-vdm'), function () { window.InkOS.openApp('vdm'); });
     window.InkOS.bindTap(document.getElementById('dashboard-ai'), function () { window.InkOS.openApp('ai'); });
-    render();
+    var options = document.getElementById('dashboard-options');
+    window.InkOS.bindTap(document.getElementById('dashboard-customize'), function () { options.style.display = options.style.display === 'none' ? 'block' : 'none'; });
+    preferences.hidden = preferences.hidden instanceof Array ? preferences.hidden : [];
+    Object.keys(labels).forEach(function (key) {
+      var label = document.createElement('label'); label.className = 'option-toggle';
+      var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = preferences.hidden.indexOf(key) === -1;
+      checkbox.onchange = function () { preferences.hidden = preferences.hidden.filter(function (id) { return id !== key; }); if (!checkbox.checked) { preferences.hidden.push(key); } prefSave(); layout(); };
+      label.appendChild(checkbox); label.appendChild(document.createTextNode(labels[key])); document.getElementById('dashboard-blocks').appendChild(label);
+    });
+    var select = document.getElementById('dashboard-shortcut');
+    window.InkOS.getRegisteredApps().forEach(function (app) { if (app.id !== 'home' && app.id !== 'dashboard') { var option = document.createElement('option'); option.value = app.id; option.textContent = app.shortTitle; select.appendChild(option); } });
+    function shortcuts() {
+      var area = document.getElementById('dashboard-shortcuts'); area.innerHTML = '';
+      (preferences.shortcuts instanceof Array ? preferences.shortcuts : []).forEach(function (id) {
+        var app = window.InkOS.getRegisteredApps().filter(function (a) { return a.id === id; })[0]; if (!app) { return; }
+        var b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = app.shortTitle; window.InkOS.bindTap(b, function () { window.InkOS.openApp(id); }); area.appendChild(b);
+      });
+    }
+    window.InkOS.bindTap(document.getElementById('dashboard-add-shortcut'), function () { preferences.shortcuts = preferences.shortcuts instanceof Array ? preferences.shortcuts : []; if (select.value && preferences.shortcuts.indexOf(select.value) < 0) { preferences.shortcuts.push(select.value); prefSave(); shortcuts(); } });
+    window.InkOS.bindTap(document.getElementById('dashboard-reset-shortcuts'), function () { preferences.shortcuts = []; prefSave(); shortcuts(); });
+    window.InkOS.bindTap(document.getElementById('dashboard-city-search'), function () {
+      if (cityRequest) { cityRequest.abort(); }
+      var city = document.getElementById('dashboard-city').value.replace(/^\s+|\s+$/g, ''); if (!city) { return; }
+      var version = generation;
+      cityRequest = requestJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=5&language=fr&format=json', function (error, data) {
+        if (version !== generation) { return; } cityRequest = null;
+        var area = document.getElementById('dashboard-cities'); area.innerHTML = '';
+        if (error) { els.status.textContent = error; return; }
+        (data && data.results instanceof Array ? data.results : []).forEach(function (place) {
+          if (!place || !number(place.latitude) || !number(place.longitude) || Math.abs(place.latitude) > 90 || Math.abs(place.longitude) > 180) { return; }
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = String(place.name || '') + ' · ' + String(place.country || '');
+          window.InkOS.bindTap(b, function () { preferences.lat = place.latitude; preferences.lon = place.longitude; preferences.city = place.name; prefSave(); state.weather = null; state.weatherAt = 0; area.innerHTML = ''; begin(); }); area.appendChild(b);
+        });
+        if (!area.childNodes.length) { els.status.textContent = 'Aucune ville trouvée.'; }
+      });
+    });
+    document.getElementById('dashboard-city').value = typeof preferences.city === 'string' ? preferences.city : '';
+    layout(); shortcuts(); render();
   }
   window.InkOS.registerApp({ id: 'dashboard', title: 'Dashboard', shortTitle: 'Dashboard', icon: 'DB', init: init,
-    onShow: function () { stop(); refresh(true); timer = window.setInterval(function () { refresh(false); }, 60000); },
+    onShow: begin,
     onHide: stop, onClose: stop, onSave: save });
 })(window, document);

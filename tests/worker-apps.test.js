@@ -328,3 +328,12 @@ test('Dashboard rejects malformed public API data, wrong BTC currency and duplic
   assert.equal(h.el('dashboard-btc').textContent, '12345,67 €');
   h.close();
 });
+
+test('UNO records personal results once and retains the last room without storing identity or hands', function () {
+  var h = shell(); var socket = connectGame(h);
+  socket.deliver(game({ winner: 'you', status: 'playing' })); socket.deliver(game({ winner: 'you', status: 'playing' }));
+  assert.equal(h.saved('uno_history').items.length, 1); assert.equal(h.saved('uno_history').items[0].won, true);
+  assert.doesNotMatch(JSON.stringify(h.saved('uno_history')), /test-secure-player|hand|player/);
+  h.click('uno-leave'); assert.equal(h.saved('uno_state').lastRoom, 'ABCD23'); h.click('uno-resume');
+  assert.match(h.sockets[h.sockets.length - 1].url, /room\/ABCD23/); h.close();
+});

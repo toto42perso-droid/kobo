@@ -260,7 +260,7 @@ test('both entrypoints load all renamed modules and version subresources', funct
       win.eval(fs.readFileSync(path, 'utf8'));
     });
     win.InkOS.boot();
-    assert.equal(win.InkOS.getRegisteredApps().length, 21);
+    assert.equal(win.InkOS.getRegisteredApps().length, 30);
     assert.equal(win.document.querySelectorAll('#home-content [data-folder]').length, 5);
     assert.equal(win.document.querySelectorAll('.favorites-grid, #btn-show-desktop').length, 0);
     assert.doesNotMatch(dom.window.document.body.textContent, /kobo/i);

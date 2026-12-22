@@ -10,6 +10,7 @@
     { id: 'system', name: 'Système' }
   ];
   var DEFAULT_ASSIGNMENTS = {
+    agenda: 'organize', shopping: 'organize', cards: 'reading', dictionary: 'reading', budget: 'organize', journal: 'organize', search: 'system', trash: 'system', diagnostics: 'system',
     uno: 'games', vdm: 'reading', dashboard: 'organize',
     reader: 'reading', rss: 'reading', wiki: 'reading', weather: 'reading',
     browser: 'online', ai: 'online', notes: 'organize', todo: 'organize',

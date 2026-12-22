@@ -81,6 +81,7 @@
         });
 
         window.InkOS.bindTap(delBtn, function () {
+          if (window.InkWorkspace && !window.InkWorkspace.archive('todo_state', state.tasks[taskIndex])) { return; }
           state.tasks.splice(taskIndex, 1);
           saveTodoState();
           renderTasks();
@@ -157,7 +158,7 @@
       var kept = [];
       var i;
       for (i = 0; i < state.tasks.length; i++) {
-        if (!state.tasks[i].done) { kept.push(state.tasks[i]); }
+        if (!state.tasks[i].done || (window.InkWorkspace && !window.InkWorkspace.archive('todo_state', state.tasks[i]))) { kept.push(state.tasks[i]); }
       }
       state.tasks = kept;
       saveTodoState();
@@ -173,6 +174,7 @@
     shortTitle: 'Tâches',
     icon: '☑',
     inDock: false,
+    onShow: function () { loadTodoState(); renderTasks(); },
     init: initTodo
   });
 })(window, document);
