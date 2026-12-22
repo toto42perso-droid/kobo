@@ -4,7 +4,7 @@ var assert = require('node:assert/strict');
 var fs = require('node:fs');
 var JSDOM = require('jsdom').JSDOM;
 
-function shell(records, session) {
+function shell(records, session, instant) {
   var dom = new JSDOM(fs.readFileSync('index.html', 'utf8'), { url: 'https://toto42perso-droid.github.io/kobo/', runScripts: 'outside-only' });
   var w = dom.window;
   var errors = [];
@@ -36,15 +36,15 @@ function shell(records, session) {
   ['js/core.js', 'js/persistence.js', 'js/worker-client.js', 'js/desktop.js', 'js/apps/home.js', 'js/apps/settings.js', 'js/apps/uno.js', 'js/apps/vdm.js', 'js/apps/dashboard.js'].forEach(function (path) { w.eval(fs.readFileSync(path, 'utf8')); });
   w.InkOS.boot();
   var realDate = w.Date;
-  var now = 100000;
-  // Distinct physical clicks must not be eaten by the core's touch/click guard.
+  var now = instant === undefined ? new realDate().getTime() : instant;
+  w.Date = function (value) { return arguments.length ? new realDate(value) : new realDate(now); };
+  w.Date.UTC = realDate.UTC;
   function click(id) {
     now += 1000;
-    w.Date = function () { return new realDate(now); };
     (typeof id === 'string' ? w.document.getElementById(id) : id).click();
-    w.Date = realDate;
   }
-  return { w: w, os: w.InkOS, requests: requests, sockets: sockets, intervals: intervals, timeouts: timeouts, click: click,
+
+  return { w: w, os: w.InkOS, requests: requests, sockets: sockets, intervals: intervals, timeouts: timeouts, click: click, setNow: function (value) { now = value; },
     el: function (id) { return w.document.getElementById(id); },
     saved: function (key) { return JSON.parse(w.localStorage.getItem('koboink_os_v1_' + key)); },
     close: function () { w.close(); assert.deepEqual(errors, []); } };
@@ -117,12 +117,20 @@ test('VDM retains cache on HTTP failures, cancels hidden requests and ignores st
   h.close();
 });
 
-test('Dashboard isolates partial errors, formats data and stops minute refresh when hidden', function () {
-  var h = shell(); h.os.openApp('dashboard');
-  assert.deepEqual(h.requests.map(function (x) { return new URL(x.url).pathname; }), ['/time', '/weather', '/btc']);
-  h.requests[0].respond(200, { time: '12:34:56', date: '07/12/2026', timeZone: 'Europe/Paris', minutesOfDay: 754, dayOfYear: 341 });
-  h.requests[1].respond(200, { temp_c: 8, raining: true, is_day: true, sunrise: '2026-12-07T08:00', sunset: '2026-12-07T17:00' });
-  h.requests[2].respond(200, { price: 12345.67 });
+function weatherData(extra) {
+  return { current: Object.assign({ temperature_2m: 8, precipitation: 0.5, is_day: 1 }, extra || {}),
+    daily: { sunrise: ['2026-12-07T08:00'], sunset: ['2026-12-07T17:00'] } };
+}
+function btcData(amount) { return { data: { base: 'BTC', currency: 'EUR', amount: amount || '12345.67' } }; }
+
+test('Dashboard uses direct public APIs, isolates errors and stops minute refresh when hidden', function () {
+  var h = shell(null, null, Date.parse('2026-12-07T11:34:56Z')); h.os.openApp('dashboard');
+  assert.deepEqual(h.requests.map(function (x) { return new URL(x.url).hostname; }), ['api.open-meteo.com', 'api.coinbase.com']);
+  assert.match(h.requests[0].url, /latitude=45.642&longitude=4.686/);
+  assert.match(h.requests[0].url, /current=temperature_2m,precipitation,is_day/);
+  assert.match(h.requests[1].url, /BTC-EUR/);
+  h.requests.forEach(function (x) { assert.equal(x.withCredentials, undefined); assert.deepEqual(x.headers, {}); });
+  h.requests[0].respond(200, weatherData()); h.requests[1].respond(200, btcData());
   assert.equal(h.el('dashboard-time').textContent, '12:34');
   assert.equal(h.el('dashboard-btc').textContent, '12345,67 €');
   assert.equal(h.el('dashboard-daynight').textContent, 'Jour');
@@ -130,9 +138,9 @@ test('Dashboard isolates partial errors, formats data and stops minute refresh w
   assert.match(h.el('dashboard-progress').textContent, /52 %/);
   assert.equal(h.el('dashboard-battery').textContent, 'Non exposée par ce navigateur');
   var timer = Object.values(h.intervals).filter(function (x) { return x.delay === 60000; });
-  assert.equal(timer.length, 1); timer[0].fn(); assert.equal(h.requests.length, 3, 'No early polling');
+  assert.equal(timer.length, 1); timer[0].fn(); assert.equal(h.requests.length, 2, 'No early polling');
   h.click('dashboard-refresh');
-  h.requests[3].respond(500, {}); h.requests[4].respond(200, { temp_c: 999, raining: false }); h.requests[5].respond(200, { price: 0 });
+  h.requests[2].respond(500, {}); h.requests[3].respond(200, btcData('0'));
   assert.equal(h.el('dashboard-btc').textContent, '12345,67 €');
   assert.equal(h.el('dashboard-temp').textContent, '8 °C');
   assert.match(h.el('dashboard-status').textContent, /500/);
@@ -141,6 +149,8 @@ test('Dashboard isolates partial errors, formats data and stops minute refresh w
   assert.equal(reload.el('dashboard-btc').textContent, '12345,67 €');
   reload.os.openApp('home');
   assert.equal(reload.requests.every(function (x) { return x.aborted; }), true);
+  reload.requests[0].respond(200, weatherData({ temperature_2m: 20 }));
+  assert.equal(reload.el('dashboard-temp').textContent, '8 °C');
   h.close(); reload.close();
 });
 
@@ -235,8 +245,8 @@ test('all three Worker interfaces initialize without modern browser convenience 
   Object.defineProperty(h.w, 'crypto', { value: undefined });
   ['vdm', 'dashboard', 'uno'].forEach(function (id) { h.os.openApp(id); });
   assert.equal(h.os.getCurrentAppId(), 'uno');
-  assert.equal(h.requests.length, 5);
-  assert.equal(h.requests.slice(0, 4).every(function (x) { return x.aborted; }), true);
+  assert.equal(h.requests.length, 4);
+  assert.equal(h.requests.slice(0, 3).every(function (x) { return x.aborted; }), true);
   h.close();
 });
 
@@ -260,5 +270,61 @@ test('desktop and Worker apps show no automatic help or installation tutorials b
     assert.ok(h.el('app-' + id).querySelector('button'));
   });
   assert.equal(h.w.document.querySelectorAll('[title], [role="tooltip"], [data-tooltip]').length, 0);
+  h.close();
+});
+
+test('Dashboard computes Paris winter/summer time, both DST transitions, midnight and leap years without networking or Intl', function () {
+  [
+    ['2026-12-07T12:00:00Z', '13:00', '07/12/2026', 341],
+    ['2026-07-07T12:00:00Z', '14:00', '07/07/2026', 188],
+    ['2026-03-29T00:30:00Z', '01:30', '29/03/2026', 88],
+    ['2026-03-29T01:30:00Z', '03:30', '29/03/2026', 88],
+    ['2026-10-25T00:30:00Z', '02:30', '25/10/2026', 298],
+    ['2026-10-25T01:30:00Z', '02:30', '25/10/2026', 298],
+    ['2026-12-31T23:00:00Z', '00:00', '01/01/2027', 1],
+    ['2024-12-31T12:00:00Z', '13:00', '31/12/2024', 366]
+  ].forEach(function (entry) {
+    var h = shell(null, null, Date.parse(entry[0])); h.w.Intl = undefined; h.w.fetch = undefined;
+    h.os.openApp('dashboard');
+    assert.equal(h.el('dashboard-time').textContent, entry[1]);
+    assert.equal(h.el('dashboard-date').textContent, entry[2]);
+    assert.equal(h.saved('dashboard_state').time.dayOfYear, entry[3]);
+    assert.equal(h.requests.length, 2, 'Only weather and BTC go over the network');
+    h.requests[0].onerror(); h.requests[1].ontimeout();
+    assert.equal(h.el('dashboard-time').textContent, entry[1]);
+    assert.doesNotMatch(h.el('dashboard-status').textContent, /Worker|Installez/);
+    h.close();
+  });
+});
+
+test('Dashboard refreshes BTC at one minute and weather at ten minutes without overlapping requests', function () {
+  var start = Date.parse('2026-12-07T12:00:00Z');
+  var h = shell(null, null, start); h.os.openApp('dashboard');
+  var tick = Object.values(h.intervals)[0].fn;
+  h.requests[0].respond(200, weatherData()); h.requests[1].respond(200, btcData());
+  h.setNow(start + 60000); tick();
+  assert.equal(h.requests.length, 3); assert.match(h.requests[2].url, /coinbase/);
+  assert.equal(h.el('dashboard-time').textContent, '13:01');
+  h.setNow(start + 120000); tick(); assert.equal(h.requests.length, 3, 'No overlapping polling');
+  h.requests[2].respond(200, btcData());
+  h.setNow(start + 600000); tick();
+  assert.equal(h.requests.length, 5); assert.match(h.requests[3].url, /open-meteo/); assert.match(h.requests[4].url, /coinbase/);
+  h.os.openApp('home'); assert.equal(h.requests.slice(3).every(function (x) { return x.aborted; }), true);
+  h.close();
+});
+
+test('Dashboard rejects malformed public API data, wrong BTC currency and duplicate callbacks without losing its cache', function () {
+  var h = shell(); h.os.openApp('dashboard');
+  h.requests[0].respond(200, weatherData()); h.requests[1].respond(200, btcData());
+  h.click('dashboard-refresh');
+  h.requests[2].respond(200, weatherData({ temperature_2m: 999, precipitation: -1 }));
+  h.requests[3].respond(200, { data: { base: 'BTC', currency: 'USD', amount: '100' } });
+  assert.equal(h.el('dashboard-temp').textContent, '8 °C'); assert.equal(h.el('dashboard-btc').textContent, '12345,67 €');
+  assert.match(h.el('dashboard-status').textContent, /Format inattendu/);
+  h.click('dashboard-refresh');
+  h.requests[4].respond(200, '<html>'); h.requests[5].ontimeout();
+  assert.match(h.el('dashboard-status').textContent, /illisible/);
+  h.requests[5].respond(200, btcData('99999'));
+  assert.equal(h.el('dashboard-btc').textContent, '12345,67 €');
   h.close();
 });

@@ -164,7 +164,7 @@ test('Puter sends the verified envelope and persists the token when remembering 
   assert.equal(h.saved.ai_state_v3.credentials.puter, 'test-only');
   assert.equal(h.saved.ai_state_v3.sessions.puter.history.length, 2);
   h.click('ai-clear');
-  assert.equal(h.el('ai-puter-token').value, '');
+  assert.equal(h.el('ai-puter-token').value, 'test-only');
   assert.equal(h.el('ai-log').textContent, '');
   h.win.close();
 });
@@ -230,7 +230,7 @@ test('Puter sign-in accepts only its exact popup origin, source and attempt id',
   message('https://puter.com', popup, attempt);
   assert.equal(h.el('ai-puter-token').value, 'safe-token');
   assert.equal(popup.closed, true);
-  h.click('ai-clear');
+  h.click('ai-clear-credentials');
   message('https://puter.com', popup, attempt);
   assert.equal(h.el('ai-puter-token').value, '');
   assert.ok(h.saved.ai_state_v3);
@@ -859,4 +859,73 @@ test('browser, encyclopedia and Puter login show no introductory tutorials and k
   assert.match(ai.el('ai-local-login').textContent, /Ne partagez pas votre jeton/);
   assert.match(ai.win.document.body.textContent, /sans chiffrement/);
   ai.win.close();
+});
+
+test('deleting one AI conversation preserves credentials, models and the other service after reload', function () {
+  var initial = { ai_state_v3: { provider: 'puter', remember: true, credentials: { puter: 'puter-test', gemini: 'gemini-test' },
+    puterModel: 'my/puter-model', geminiModel: 'gemini-model', sessions: {
+      puter: { history: [{ role: 'user', content: 'Private Puter conversation' }], draft: 'Puter draft' },
+      gemini: { history: [{ role: 'user', content: 'Gemini conversation' }], draft: 'Gemini draft' }
+    } } };
+  var h = harness('ai', '', initial);
+  h.click('ai-clear');
+  var state = h.saved.ai_state_v3;
+  assert.deepEqual(state.sessions.puter, { history: [], draft: '' });
+  assert.deepEqual(state.sessions.gemini, initial.ai_state_v3.sessions.gemini);
+  assert.deepEqual(state.credentials, initial.ai_state_v3.credentials);
+  assert.equal(state.puterModel, 'my/puter-model'); assert.equal(state.geminiModel, 'gemini-model');
+  var reload = harness('ai', '', h.saved);
+  assert.equal(reload.el('ai-puter-token').value, 'puter-test');
+  assert.equal(reload.el('ai-log').textContent, '');
+  reload.el('ai-provider').value = 'gemini'; reload.el('ai-provider').dispatchEvent(new reload.win.Event('change'));
+  assert.match(reload.el('ai-log').textContent, /Gemini conversation/);
+  assert.equal(reload.el('ai-question').value, 'Gemini draft');
+  reload.click('ai-clear');
+  assert.equal(reload.saved.ai_state_v3.credentials.gemini, 'gemini-test');
+  assert.deepEqual(reload.saved.ai_state_v3.sessions.gemini.history, []);
+  h.win.close(); reload.win.close();
+});
+
+test('deleting AI credentials clears every local credential field but keeps both conversations and drafts', function () {
+  var initial = { ai_state_v3: { provider: 'puter', remember: true, credentials: { puter: 'puter-test', gemini: 'gemini-test' },
+    sessions: { puter: { history: [{ role: 'user', content: 'Keep Puter' }], draft: 'Keep draft' },
+      gemini: { history: [{ role: 'assistant', content: 'Keep Gemini' }], draft: 'Gemini draft' } } } };
+  var h = harness('ai', '', initial);
+  h.click('ai-token-show'); h.click('ai-token-copy');
+  h.el('ai-local-token').value = 'unapplied-token';
+  h.click('ai-clear-credentials');
+  assert.equal(h.el('ai-puter-token').value, ''); assert.equal(h.el('ai-key').value, '');
+  assert.equal(h.el('ai-local-token').value, ''); assert.equal(h.el('ai-copy-value').value, '');
+  assert.equal(h.el('ai-copy-panel').style.display, 'none');
+  assert.equal(h.el('ai-puter-token').type, 'password');
+  assert.equal(h.el('ai-token-show').getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(h.saved.ai_state_v3.credentials, { puter: '', gemini: '' });
+  assert.deepEqual(h.saved.ai_state_v3.sessions, initial.ai_state_v3.sessions);
+  var reload = harness('ai', '', h.saved);
+  assert.equal(reload.el('ai-puter-token').value, ''); assert.equal(reload.el('ai-key').value, '');
+  assert.match(reload.el('ai-log').textContent, /Keep Puter/);
+  assert.equal(reload.el('ai-question').value, 'Keep draft');
+  h.win.close(); reload.win.close();
+});
+
+test('both AI deletion controls cancel pending requests and reject late responses', function () {
+  ['ai-clear', 'ai-clear-credentials'].forEach(function (id) {
+    var h = harness('ai');
+    h.el('ai-puter-token').value = 'test-token'; h.el('ai-question').value = 'Question pending'; h.click('ai-send');
+    h.click(id);
+    assert.equal(h.requests[0].aborted, true);
+    var saved = JSON.stringify(h.saved);
+    h.requests[0].respond(200, JSON.stringify({ result: { message: { content: 'Late answer' } } }));
+    assert.doesNotMatch(h.el('ai-log').textContent, /Late answer/);
+    assert.equal(JSON.stringify(h.saved), saved);
+    h.win.close();
+  });
+});
+
+test('AI omits the exact informational paragraphs requested for removal', function () {
+  var h = harness('ai');
+  assert.doesNotMatch(h.win.document.body.textContent, /Conversations, modèles et brouillons sauvegardés|Attention : identifiants enregistrés|Arrêter interrompt l’attente locale/);
+  assert.equal(h.el('ai-clear').textContent, 'Supprimer la conversation');
+  assert.equal(h.el('ai-clear-credentials').textContent, 'Supprimer les identifiants');
+  h.win.close();
 });

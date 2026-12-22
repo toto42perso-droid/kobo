@@ -67,8 +67,6 @@
     if (!folder) { currentFolder = ''; }
     window.InkOS.saveJson('home_state', { folder: currentFolder });
     els.title.textContent = config.options.name;
-    els.organize.setAttribute('aria-expanded', editing ? 'true' : 'false');
-    els.organize.textContent = editing ? 'Terminer l’organisation' : 'Organiser les dossiers';
     var html = '';
     if (folder) {
       html = '<div class="folder-breadcrumb"><button type="button" class="btn" data-home-action="root">Retour au bureau</button>' +
@@ -77,9 +75,9 @@
       for (i = 0; i < apps.length; i++) {
         if (config.assignments[apps[i].id] === folder.id) { html += appCard(apps[i]); count++; }
       }
-      html += '</div>' + (count ? '' : '<p>Dossier vide. Ajoutez des applications avec « Organiser les dossiers ».</p>');
+      html += '</div>' + (count ? '' : '<p>Dossier vide.</p>');
     } else {
-      html = '<section aria-label="Dossiers du bureau"><h2>Mes dossiers</h2><div class="launcher-grid">';
+      html = '<section aria-label="Dossiers du bureau"><div class="launcher-grid">';
       for (i = 0; i < config.folders.length; i++) {
         var f = config.folders[i];
         var titles = [];
@@ -97,18 +95,13 @@
     if (editing) { renderEditor(config, apps); }
   }
   function init(container) {
-    container.innerHTML = '<div class="desktop-header"><p class="desktop-eyebrow">INK OS / ESPACE PERSONNEL</p>' +
-      '<h1 id="desktop-title">Mon bureau</h1>' +
-      '<div class="toolbar"><button class="btn" type="button" id="home-organize" aria-expanded="false" aria-controls="home-editor">Organiser les dossiers</button>' +
-      '<button class="btn" type="button" data-home-action="settings">Personnaliser</button></div></div>' +
+    container.innerHTML = '<div class="desktop-header"><h1 id="desktop-title">Mon bureau</h1></div>' +
       '<div id="home-message" role="status" aria-live="polite"></div><div id="home-editor" style="display:none;"></div>' +
       '<div id="home-content"></div>';
     els.title = document.getElementById('desktop-title');
     els.message = document.getElementById('home-message');
-    els.organize = document.getElementById('home-organize');
     els.editor = document.getElementById('home-editor');
     els.content = document.getElementById('home-content');
-    window.InkOS.bindTap(els.organize, function () { editing = !editing; message(''); render(); });
     window.InkOS.bindTap(container, function (evt) {
       var node = evt.target;
       while (node && node !== container) {

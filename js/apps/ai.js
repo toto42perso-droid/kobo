@@ -466,17 +466,16 @@
       '<button class="btn" type="button" id="ai-key-copy">Copier ma clé Gemini</button>' +
       '<label for="ai-model" class="field-label">Modèle Gemini disponible sur votre compte</label>' +
       '<input id="ai-model" type="text" value="gemini-2.5-flash"></div>' +
-      '<p>Conversations, modèles et brouillons sauvegardés automatiquement sur cet appareil. Votre question et l’historique sont envoyés au service sélectionné uniquement après votre appui sur Envoyer. Aucun proxy public et aucun SDK moderne n’est chargé.</p>' +
       '<label class="option-toggle"><input id="ai-remember" type="checkbox" checked> Mémoriser mes identifiants sur cet appareil</label>' +
-      '<p><strong>Attention : identifiants enregistrés sans chiffrement dans le stockage du navigateur. Toute personne ayant accès à ce navigateur peut les retrouver. Décochez pour les garder uniquement en mémoire.</strong></p>' +
       '<p id="ai-save-status" role="status"></p>' +
       '<div id="ai-copy-panel" style="display:none;"><label for="ai-copy-value">Copie manuelle — contenu sensible</label><textarea id="ai-copy-value" readonly data-draft-ignore="true"></textarea><button class="btn" type="button" id="ai-copy-hide">Masquer et vider la zone de copie</button></div>' +
       '<label for="ai-question" class="field-label">Votre question</label>' +
       '<textarea id="ai-question" rows="3" placeholder="Votre question..."></textarea>' +
       '<button class="btn btn-primary" type="button" id="ai-send">Envoyer à Puter</button>' +
       '<button class="btn" type="button" id="ai-stop">Arrêter</button>' +
-      '<button class="btn" type="button" id="ai-clear">Effacer la conversation et les identifiants</button>' +
-      '<p>Arrêter interrompt l’attente locale, sans garantir l’annulation du traitement ou de la facturation côté service.</p></div>' +
+      '<button class="btn" type="button" id="ai-clear">Supprimer la conversation</button>' +
+      '<button class="btn" type="button" id="ai-clear-credentials">Supprimer les identifiants</button>' +
+      '</div>' +
       '<div id="ai-status" class="status-strip" role="status" aria-live="polite">Prêt. Connectez votre compte Puter.</div><div id="ai-log"></div>';
     container.setAttribute('data-draft-ignore', 'true');
     els.provider = document.getElementById('ai-provider');
@@ -550,10 +549,21 @@
     window.InkOS.bindTap(els.send, send);
     window.InkOS.bindTap(document.getElementById('ai-stop'), function () { stop(); status('Attente arrêtée localement.'); });
     window.InkOS.bindTap(document.getElementById('ai-clear'), function () {
-      closeLocalConnection(); stop(); history = []; sessions = { puter: { history: [], draft: '' }, gemini: { history: [], draft: '' } };
-      els.token.value = ''; els.key.value = ''; els.input.value = ''; els.log.innerHTML = '';
+      stop();
+      history = []; sessions[selectedProvider] = { history: history, draft: '' };
+      els.input.value = ''; renderHistory(); saveAi();
+      status('Conversation supprimée. Identifiants conservés.');
+    });
+    window.InkOS.bindTap(document.getElementById('ai-clear-credentials'), function () {
+      closeLocalConnection(); stop();
+      els.token.value = ''; els.key.value = '';
+      els.token.type = 'password'; els.key.type = 'password';
+      document.getElementById('ai-token-show').textContent = 'Afficher le jeton';
+      document.getElementById('ai-key-show').textContent = 'Afficher la clé';
+      document.getElementById('ai-token-show').setAttribute('aria-pressed', 'false');
+      document.getElementById('ai-key-show').setAttribute('aria-pressed', 'false');
       els.copyValue.value = ''; els.copyPanel.style.display = 'none'; saveAi();
-      status('Conversation et identifiants effacés.');
+      status('Identifiants supprimés de cet appareil. Conversations conservées.');
     });
   }
   document.addEventListener('ink-puter-credentials-changed', function () {
