@@ -3,8 +3,7 @@
   'use strict';
   var origins = {
     uno: 'https://infiniuno.toto42perso.workers.dev',
-    vdm: 'https://vdm.toto42perso.workers.dev',
-    dashboard: 'https://hey.toto42perso.workers.dev'
+    vdm: 'https://vdm.toto42perso.workers.dev'
   };
   function request(app, method, path, body, callback) {
     var xhr = new window.XMLHttpRequest();
@@ -27,7 +26,7 @@
         if (!data || data.error) { done('Le Worker indique une erreur. Réessayez plus tard.'); return; }
         done(null, data);
       };
-      xhr.onerror = function () { done('Connexion impossible (réseau, TLS ou CORS). UNO et Dashboard nécessitent l’adaptation du Worker décrite dans le dépôt.'); };
+      xhr.onerror = function () { done('Connexion impossible (réseau, TLS ou CORS). UNO nécessite l’adaptation du Worker décrite dans le dépôt.'); };
       xhr.ontimeout = function () { done('Délai dépassé. Aucun nouvel essai automatique.'); };
       xhr.send(body === null ? null : JSON.stringify(body));
     } catch (ignoreSend) { window.setTimeout(function () { done('Service indisponible dans ce navigateur.'); }, 0); }

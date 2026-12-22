@@ -2,7 +2,8 @@
 
 Les interfaces ES5 sont intégrées à Ink OS, sans iframe, sons, SDK ou relais public.
 Le site statique **ne déploie pas vos Workers Cloudflare**. Leur mise à jour ci-dessous
-est indispensable pour UNO et Dashboard. VDM a déjà les en-têtes CORS dans le code fourni.
+est indispensable pour UNO uniquement. VDM a déjà les en-têtes CORS dans le code fourni.
+Le Dashboard est désormais autonome et ne nécessite aucun déploiement Cloudflare.
 Les services réels n'ont pas pu être interrogés depuis cet environnement (accès sortant
 limité) ; les tests emploient des réponses simulées d'après vos contrats d'API.
 
@@ -64,30 +65,36 @@ prendre du temps. « Charger la suite » remplace le défilement infini gourmand
 rafraîchissements. Les textes chargés et le brouillon de recherche sont sauvegardés
 localement et inclus dans les exports du site (sous réserve du quota).
 
-## Dashboard
+## Dashboard autonome (aucune installation Cloudflare)
 
-Worker : `https://hey.toto42perso.workers.dev`.
+L’application ne contacte plus `https://hey.toto42perso.workers.dev`. Son adaptation
+est faite **dans le client ES5** :
 
-Déployez **`workers/dashboard-api.mjs` comme fichier principal de ce Worker**.
-Il remplace sa page Dashboard d'origine par une API avec une indication vers Ink OS.
-Si vous souhaitez garder l'ancienne page autonome, conservez une copie avant de
-remplacer le Worker, ou adaptez son fallback pour continuer à servir votre `html()`.
-Aucun secret ni binding requis. Le code serveur moderne reste côté Cloudflare ;
-il n'est jamais chargé sur la liseuse.
+- Heure/date et progression : calculées depuis l’horloge de l’appareil, sans réseau,
+  sans Intl ni SDK. Heure de Paris selon les règles européennes actuelles : UTC+1
+  en hiver, UTC+2 entre les derniers dimanches de mars et octobre à 01:00 UTC.
+  L’horloge de l’appareil doit être à la bonne date. Une future modification des
+  règles de changement d’heure nécessiterait une mise à jour du calcul.
+- Météo : XHR directe vers `https://api.open-meteo.com/v1/forecast`, coordonnées
+  fixes 45.642 / 4.686, précipitations actuelles, `is_day`, lever/coucher du soleil.
+- Bitcoin : XHR directe vers `https://api.coinbase.com/v2/prices/BTC-EUR/spot`,
+  cotation spot BTC/EUR publique, sans jeton ni cookie et sans relais.
+- Horoscope/FPS et requêtes chaque seconde : absents. Heure/BTC à la minute,
+  météo toutes les dix minutes et à l’ouverture, actualisation manuelle possible.
+- Cache horodaté conservé en cas d’erreur, aucune fausse valeur à zéro. Requêtes
+  annulées et minuterie arrêtée quand l’application est masquée ou fermée.
+- Batterie uniquement si une ancienne API synchrone existe ; latence de requête HTTP,
+  pas de mesure ICMP.
 
-Les routes sont `/time`, `/weather`, `/btc` avec CORS limité à l'origine Ink OS.
-Corrections : heure Europe/Paris via la base de fuseaux (pas de décalage +2 fixe),
-précipitations **actuelles** (pas la première heure du tableau), `is_day` explicite,
-erreurs signalées par 502 sans faux prix ni fausse température à zéro.
-Coordonnées inchangées : 45.642 / 4.686. Le prix est BTC/EUR sur Binance ; ce service
-peut être indisponible selon les restrictions de sa source.
+Aucun compte ni secret requis. L’API Coinbase reçoit uniquement la paire BTC/EUR ;
+Open-Meteo reçoit les coordonnées fixes ci-dessus. Le fournisseur voit l’adresse IP
+comme pour toute requête directe. La liseuse doit accepter leur TLS/CORS.
+Les API publiques peuvent limiter les requêtes ou être indisponibles. Les tests sont
+simulés : leur accessibilité en direct et sur l’appareil physique reste à vérifier.
 
-L'heure/BTC se rafraîchissent au plus toutes les minutes, la météo toutes les dix
-minutes et à l'ouverture. « Actualiser » permet une action manuelle. Les requêtes et
-minuteries sont arrêtées lorsque l'application est masquée ou fermée. Les relevés
-mis en cache sont horodatés et restent disponibles après échec réseau. La batterie
-n'est affichée que si une API synchrone ancienne est disponible, sinon « Non exposée ».
-La latence est celle d'une requête complète, pas une mesure ICMP. Aucun faux FPS.
+Le module serveur `workers/dashboard-api.mjs` est conservé pour les usages autonomes
+existants ; il n’est plus nécessaire ni appelé par Ink OS. Le déployer reste optionnel
+et remplacerait la page d’origine du Worker : ne pas le faire pour cette adaptation.
 
 ## Validation après déploiement des Workers
 
@@ -96,7 +103,7 @@ La latence est celle d'une requête complète, pas une mesure ICMP. Aucun faux F
 - UNO : créer une partie 1 humain + 1 IA, démarrer, jouer, piocher, choisir une
   couleur, quitter l'application et revenir. Inviter un autre onglet avec le code.
 - VDM : charger, rechercher, ajouter un lot, fermer/recharger pour vérifier le cache.
-- Dashboard : vérifier `/time` en hiver/été, les relevés et les erreurs source.
+- Dashboard : vérifier l’heure en hiver/été, les relevés Open-Meteo/Coinbase, les erreurs réseau et le cache hors ligne.
 - Vérifier les exports/imports dans Réglages sans effacer les données existantes.
 
 Ces opérations sur vos Workers ne peuvent pas être faites avec la connexion GitHub.

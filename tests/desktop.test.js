@@ -98,7 +98,7 @@ test('Bureau replaces Start, returns to root folders and preserves open tasks', 
 test('folder editor creates, renames and moves applications without favorites or data loss', function () {
   var h = shell();
   h.win.localStorage.setItem(PREFIX + 'notes_state', 'keep-me');
-  h.click('#home-organize');
+  h.os.openApp('settings'); h.click('#set-organize-desktop');
   h.el('folder-new-name').value = 'Mes documents';
   h.click('[data-home-action="create-folder"]');
   var config = h.desktop.getState();
@@ -111,7 +111,7 @@ test('folder editor creates, renames and moves applications without favorites or
   h.el('folder-rename').value = 'Travail';
   h.click('[data-home-action="rename-folder"]');
   assert.equal(h.desktop.getState().folders.slice(-1)[0].name, 'Travail');
-  h.click('#home-organize');
+  h.click('#btn-desktop');
   h.click('[data-folder="' + folder.id + '"]');
   assert.equal(h.el('home-content').querySelectorAll('[data-launch]').length, 1);
   assert.equal(h.el('home-content').querySelector('[data-launch]').getAttribute('data-launch'), 'notes');
@@ -215,5 +215,23 @@ test('task close controls keep their accessible names but never show a tooltip a
   });
   h.os.closeApp('notes'); h.os.openApp('notes');
   assert.equal(h.win.document.querySelectorAll('[title]').length, 0);
+  h.win.close();
+});
+
+test('desktop omits the eyebrow, folder heading and customization shortcuts but settings keep organization accessible', function () {
+  var h = shell();
+  assert.doesNotMatch(h.el('app-home').textContent, /INK OS \/ ESPACE PERSONNEL|Mes dossiers|Organiser les dossiers|Personnaliser/);
+  assert.equal(h.el('home-organize'), null);
+  assert.equal(h.el('home-content').querySelectorAll('[data-folder]').length, 5);
+  var style = h.win.document.createElement('style'); style.textContent = fs.readFileSync('css/eink.css', 'utf8'); h.win.document.head.appendChild(style);
+  [false, true].forEach(function (night) {
+    h.os.setNightMode(night);
+    var computed = h.win.getComputedStyle(h.el('btn-desktop'));
+    assert.equal(computed.backgroundColor, 'rgb(0, 0, 0)'); assert.equal(computed.color, 'rgb(255, 255, 255)');
+  });
+  h.os.openApp('settings'); h.click('#set-organize-desktop');
+  assert.equal(h.el('home-editor').style.display, 'block');
+  assert.ok(h.el('folder-new-name'));
+  h.click('#btn-desktop'); assert.equal(h.el('home-editor').style.display, 'none');
   h.win.close();
 });

@@ -295,7 +295,7 @@ body.night-mode .topbar-stat {
   cursor: pointer;
 }
 .shell-button { height: 74px; padding: 6px 12px; margin-right: 4px; }
-#btn-start { background-color: #000000; color: #FFFFFF; }
+#btn-desktop { background-color: #000000; color: #FFFFFF; }
 .tasks { width: 100%; height: 82px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 3px; }
 .task-item { display: inline-block; margin-right: 6px; white-space: nowrap; }
 .task-switch { width: 128px; padding: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1235,7 +1235,7 @@ body.night-mode .start-menu, body.night-mode .start-app,
 body.night-mode .shell-button, body.night-mode .task-switch, body.night-mode .task-close {
   background-color: #000000; color: #FFFFFF; border-color: #FFFFFF;
 }
-body.night-mode #btn-start, body.night-mode .task-active .task-switch { background-color: #FFFFFF; color: #000000; }
+body.night-mode .task-active .task-switch { background-color: #FFFFFF; color: #000000; }
 body.night-mode .folder-tile { background-color: #333333; border-color: #FFFFFF; }
 body.night-mode .desktop-header,
 body.night-mode .organize-row, body.night-mode .start-heading,
